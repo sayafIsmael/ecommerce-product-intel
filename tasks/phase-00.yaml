@@ -60,3 +60,14 @@ tasks:
     depends_on: [T00-02, T00-03, T00-07, T00-08, T00-09]
     acceptance: [.github/workflows/ci.yml, docs/HANDOFF.md]
     docs: [docs/QUALITY_GATES.md]
+  - id: T00-11
+    title: Audit Phase 00 and fix confirmed foundation defects
+    status: done
+    depends_on: [T00-10]
+    acceptance:
+      - tests/unit/test_contracts.py::test_identity_separates_jobs_over_the_same_asset
+      - tests/unit/test_contracts.py::test_evidence_must_cite_that_jobs_own_asset
+      - tests/unit/test_gates.py::test_dry_runs_write_nothing_and_unbuilt_options_exit_2
+      - tests/unit/test_migrate_sources.py::test_rollback_keeps_copies_another_dataset_uses
+      - docs/history/phase-00-audit.md
+    docs: [docs/QUALITY_GATES.md]

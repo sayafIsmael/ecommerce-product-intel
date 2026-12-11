@@ -52,6 +52,7 @@ class LanguageModel(Protocol):
 class Stage(Protocol):
     name: str
     version: str
+    phase: int
     output_model: type[BaseModel]
 
     def execute(self, job: Job) -> BaseModel:

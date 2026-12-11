@@ -1,9 +1,10 @@
 """Template and mapping contracts. Describes any CSV template; none is built in."""
 
+import codecs
 from enum import StrEnum
 from typing import Literal, Self
 
-from pydantic import Field, model_validator
+from pydantic import Field, field_validator, model_validator
 
 from .base import Contract
 
@@ -47,7 +48,18 @@ class TemplateSpec(Contract):
     bom: bool = False
     delimiter: str = Field(default=",", min_length=1, max_length=1)
     newline: Literal["\n", "\r\n"] = "\r\n"
+    quotechar: str = Field(default='"', min_length=1, max_length=1)
+    quoting: Literal["minimal", "all", "nonnumeric", "none"] = "minimal"
     columns: tuple[TemplateColumn, ...] = Field(min_length=1)
+
+    @field_validator("encoding")
+    @classmethod
+    def _known_encoding(cls, value: str) -> str:
+        try:
+            codecs.lookup(value)
+        except LookupError as exc:
+            raise ValueError(f"unknown encoding {value!r}") from exc
+        return value
 
     @model_validator(mode="after")
     def _ordered(self) -> Self:
@@ -99,4 +111,12 @@ def check_mapping(template: TemplateSpec, mapping: MappingSpec) -> list[str]:
     if [(c.index, c.column) for c in mapping.columns] != expected:
         errors.append("mapping columns must match template names and order exactly")
     errors.extend(f"column needs mapping: {name}" for name in mapping.unresolved())
+    required = {c.index for c in template.columns if c.required}
+    errors.extend(
+        f"required column may be left blank: {c.column}"
+        for c in mapping.columns
+        if c.index in required
+        and c.missing is MissingPolicy.BLANK
+        and not (c.default or c.constant)
+    )
     return errors

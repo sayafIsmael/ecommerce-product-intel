@@ -12,6 +12,7 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
+from pipeline.contracts.ports import Stage
 from pipeline.core.engine import Engine, LockHeld
 from pipeline.core.runner import run as run_jobs
 from pipeline.stages import registry
@@ -40,6 +41,8 @@ Dataset = Annotated[str, typer.Option("--dataset", "-d", help="Dataset profile n
 Limit = Annotated[int | None, typer.Option("--limit", min=1, help="Maximum attempts")]
 DryRun = Annotated[bool, typer.Option("--dry-run", help="Show what would run; write nothing")]
 AsJson = Annotated[bool, typer.Option("--json", help="Machine-readable output")]
+Phase = Annotated[int | None, typer.Option("--phase", min=0, max=6, help="Only this phase")]
+Budget = Annotated[float | None, typer.Option("--budget", help="Provider budget (from Phase 01)")]
 
 
 def workspace() -> Path:
@@ -55,6 +58,14 @@ def open_engine(*, readonly: bool = False) -> Engine:
         console.print("No database. Run [bold]pipeline init[/bold] first.")
         raise typer.Exit(1)
     return Engine(connect(db_path(), readonly=readonly))
+
+
+def stages_for(phase: int | None) -> dict[str, Stage]:
+    stages = {n: s for n, s in registry().items() if phase is None or s.phase == phase}
+    if not stages:
+        console.print(f"Nothing to run: Phase {phase} is not implemented yet.")
+        raise typer.Exit(2)
+    return stages
 
 
 def require_dataset(engine: Engine, name: str) -> int:
@@ -111,10 +122,14 @@ def doctor(as_json: AsJson = False) -> None:
 @app.command()
 def status(
     dataset: Annotated[str | None, typer.Option("--dataset", "-d")] = None,
+    phase: Phase = None,
     as_json: AsJson = False,
 ) -> None:
     """Job counts by dataset, stage and state. Read-only."""
     rows = open_engine(readonly=True).counts(dataset)
+    if phase is not None:
+        names = {n for n, s in registry().items() if s.phase == phase}
+        rows = [r for r in rows if r[1] in names]
     if as_json:
         keys = ("dataset", "stage", "state", "count")
         typer.echo(json.dumps([dict(zip(keys, r, strict=True)) for r in rows]))
@@ -127,16 +142,29 @@ def status(
         console.print(table)
 
 
-def _execute(dataset: str, limit: int | None, dry_run: bool) -> None:
+def _execute(
+    dataset: str, limit: int | None, dry_run: bool, phase: int | None, budget: float | None
+) -> None:
+    if budget is not None:
+        console.print("'--budget' is not implemented yet: planned for Phase 01.")
+        raise typer.Exit(2)
+    stages = stages_for(phase)
     engine = open_engine(readonly=dry_run)
     dataset_id = require_dataset(engine, dataset)
-    stages = registry()
     if dry_run:
         ready = engine.claimable(dataset_id, tuple(stages))[:limit]
         console.print(f"Dry run: {len(ready)} job(s) ready. Nothing written.")
         return
     try:
-        report = run_jobs(engine, dataset_id, stages, limit=limit)
+        report = run_jobs(
+            engine,
+            dataset_id,
+            stages,
+            limit=limit,
+            on_progress=lambda job, stage, outcome: console.print(
+                f"job {job} {stage}: {outcome}", markup=False
+            ),
+        )
     except LockHeld as exc:
         console.print(
             f"Dataset is locked by {exc}. If that process is dead: "
@@ -157,15 +185,21 @@ def run(
     delay: Annotated[float, typer.Option(help="Seconds each synthetic job sleeps", min=0)] = 0.0,
     limit: Limit = None,
     dry_run: DryRun = False,
+    phase: Phase = None,
+    budget: Budget = None,
 ) -> None:
     """Run ready jobs."""
-    if selftest and not dry_run:
+    if selftest and dry_run:
+        console.print(f"Dry run: would enqueue up to {selftest} synthetic job(s). Nothing written.")
+        return
+    if selftest and budget is None:
+        stages_for(phase)  # reject before writing
         engine = open_engine()
         dataset_id = engine.ensure_dataset(dataset)
         stage = SelfTestStage()
         for number in range(selftest):
             engine.enqueue(dataset_id, stage.spec(number, delay))
-    _execute(dataset, limit, dry_run)
+    _execute(dataset, limit, dry_run, phase, budget)
 
 
 @app.command()
@@ -176,6 +210,8 @@ def resume(
     force_unlock: Annotated[
         bool, typer.Option("--force-unlock", help="Take over from a runner you know is dead")
     ] = False,
+    phase: Phase = None,
+    budget: Budget = None,
 ) -> None:
     """Continue interrupted work."""
     if force_unlock and not dry_run:
@@ -183,17 +219,23 @@ def resume(
         owner = engine.force_unlock(require_dataset(engine, dataset))
         if owner:
             console.print(f"Released lock and leases of {owner}")
-    _execute(dataset, limit, dry_run)
+    _execute(dataset, limit, dry_run, phase, budget)
 
 
 @app.command()
 def retry(
     dataset: Dataset = "selftest",
     job: Annotated[list[int] | None, typer.Option(help="Job id; repeatable")] = None,
+    dry_run: DryRun = False,
 ) -> None:
     """Requeue failed or needs-review jobs."""
-    engine = open_engine()
-    count = engine.retry(require_dataset(engine, dataset), job or ())
+    engine = open_engine(readonly=dry_run)
+    dataset_id = require_dataset(engine, dataset)
+    if dry_run:
+        ready = [r[3] for r in engine.counts(dataset) if r[2] in ("failed", "needs_review")]
+        console.print(f"Dry run: {sum(ready)} job(s) eligible. Nothing written.")
+        return
+    count = engine.retry(dataset_id, job or ())
     console.print(f"Requeued {count} job(s)")
 
 

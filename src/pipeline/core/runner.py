@@ -3,7 +3,7 @@
 import os
 import socket
 import uuid
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from functools import partial
 
@@ -30,6 +30,7 @@ def run(
     owner: str | None = None,
     limit: int | None = None,
     lease_seconds: float = 300,
+    on_progress: Callable[[int, str, str], None] | None = None,
 ) -> RunReport:
     """Process ready jobs for the given stages. `limit` caps attempts in this run.
 
@@ -48,6 +49,7 @@ def run(
                 break
             attempts += 1
             stage = stages[job.stage]
+            outcome = "ok"
             try:
                 if job.stage_version != stage.version:
                     raise RuntimeError(f"job needs {stage.name} v{job.stage_version}")
@@ -61,6 +63,7 @@ def run(
                 report.succeeded += 1
             except LeaseLost:
                 report.discarded += 1
+                outcome = "discarded"
             except KeyboardInterrupt:
                 engine.release(job.id, owner)
                 raise
@@ -68,8 +71,12 @@ def run(
                 try:
                     engine.fail(job.id, owner, f"{type(exc).__name__}: {exc}")
                     report.errors += 1
+                    outcome = f"error: {type(exc).__name__}: {exc}"
                 except LeaseLost:  # superseded or reclaimed while it was running
                     report.discarded += 1
+                    outcome = "discarded"
+            if on_progress is not None:
+                on_progress(job.id, job.stage, outcome)
     finally:
         engine.release_lock(dataset_id, owner)
     return report

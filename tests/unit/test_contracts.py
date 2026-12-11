@@ -6,7 +6,12 @@ from pydantic import ValidationError
 
 from pipeline.contracts.config import ProviderConfig, WorkflowProfile
 from pipeline.contracts.jobs import JobSpec
-from pipeline.contracts.packets import PacketRequest, PacketResponse, check_response
+from pipeline.contracts.packets import (
+    PacketAsset,
+    PacketRequest,
+    PacketResponse,
+    check_response,
+)
 from pipeline.contracts.templates import MappingSpec, TemplateSpec, check_mapping
 from pipeline.core.identity import job_identity
 
@@ -58,7 +63,7 @@ def test_packet_round_trip_and_cross_checks() -> None:
     request = PacketRequest(
         packet_id="p1",
         stage="s",
-        job_ids=(1,),
+        jobs=({"job_id": 1, "asset_sha256s": [SHA]},),
         instructions="read",
         assets=({"asset_sha256": SHA, "path": "a.jpg"},),
     )
@@ -73,3 +78,46 @@ def test_packet_round_trip_and_cross_checks() -> None:
 def test_packet_rejects_unsupported_claims(result: dict) -> None:
     with pytest.raises(ValidationError):
         PacketResponse.model_validate(response(**result))
+
+
+def test_identity_separates_jobs_over_the_same_asset() -> None:
+    first = JobSpec(stage="s", stage_version="1", input_hashes=("h",), payload={"region": 1})
+    assert job_identity(first) != job_identity(first.model_copy(update={"payload": {"region": 2}}))
+
+
+@pytest.mark.parametrize("path", ["../x", "a/../../x", "/etc/x", "C:\\x", "\\\\host\\x", ""])
+def test_packet_asset_path_stays_inside_the_packet(path: str) -> None:
+    with pytest.raises(ValidationError):
+        PacketAsset(asset_sha256=SHA, path=path)
+
+
+def test_evidence_must_cite_that_jobs_own_asset() -> None:
+    other = "b" * 64
+    request = PacketRequest(
+        packet_id="p1",
+        stage="s",
+        instructions="read",
+        jobs=(
+            {"job_id": 1, "asset_sha256s": [SHA]},
+            {"job_id": 2, "asset_sha256s": [other]},
+        ),
+        assets=({"asset_sha256": SHA, "path": "a.jpg"}, {"asset_sha256": other, "path": "b.jpg"}),
+    )
+    crossed = response(status="ok", evidence=[{"asset_sha256": other}])
+    crossed["results"].append({"job_id": 2, "status": "unreadable", "reason": "blur"})
+    assert check_response(request, PacketResponse.model_validate(crossed)) == [
+        "job 1: evidence cites an asset not given to this job"
+    ]
+    with pytest.raises(ValidationError):
+        response_box = response(status="ok", evidence=[{"asset_sha256": SHA, "box": [0, 0, 0, 5]}])
+        PacketResponse.model_validate(response_box)
+
+
+def test_template_rejects_unknown_encoding_and_blankable_required_column() -> None:
+    data = load("mappings/example.template.yaml")
+    with pytest.raises(ValidationError):
+        TemplateSpec.model_validate(data | {"encoding": "not-a-codec"})
+    mapping = load("mappings/example.mapping.yaml")
+    mapping["columns"][0]["missing"] = "blank"
+    errors = check_mapping(TemplateSpec.model_validate(data), MappingSpec.model_validate(mapping))
+    assert "required column may be left blank: Product Name" in errors

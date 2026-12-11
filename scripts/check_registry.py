@@ -38,11 +38,18 @@ def check(tasks: list[dict[str, Any]], root: Path = ROOT) -> list[str]:
                 errors.append(f"{task['id']}: unknown dependency {dep}")
             elif task["status"] == "done" and by_id[dep]["status"] != "done":
                 errors.append(f"{task['id']}: done before {dep}")
-        for ref in [*task["acceptance"], *task["docs"]]:
+        for doc in task["docs"]:
+            if not (root / doc).exists():
+                errors.append(f"{task['id']}: missing doc {doc}")
+        for ref in task["acceptance"] if task["status"] == "done" else []:
             # prose criteria are allowed; anything that looks like a path must exist once done
-            path = str(ref).split("::")[0]
-            if task["status"] == "done" and " " not in path and not (root / path).exists():
+            path, _, test = str(ref).partition("::")
+            if " " in path:
+                continue
+            if not (root / path).exists():
                 errors.append(f"{task['id']}: missing file {path}")
+            elif test and f"def {test}(" not in (root / path).read_text(encoding="utf-8"):
+                errors.append(f"{task['id']}: missing test {ref}")
     try:
         graph = {i: [d for d in t["depends_on"] if d in by_id] for i, t in by_id.items()}
         tuple(TopologicalSorter(graph).static_order())

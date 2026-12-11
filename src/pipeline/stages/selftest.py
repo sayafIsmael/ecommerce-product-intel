@@ -15,6 +15,7 @@ class SelfTestOutput(BaseModel):
 class SelfTestStage:
     name = "selftest"
     version = "1"
+    phase = 0
     output_model: type[BaseModel] = SelfTestOutput
 
     def spec(self, number: int, delay: float = 0.0) -> JobSpec:

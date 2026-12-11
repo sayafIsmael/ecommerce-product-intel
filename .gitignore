@@ -13,8 +13,20 @@
 *.jfif
 *.png
 *.webp
+*.gif
+*.bmp
+*.tif
+*.tiff
+*.heic
+*.avif
 *.csv
+*.tsv
+*.xls
 *.xlsx
+*.zip
+*.tar
+*.gz
+*.7z
 !tests/fixtures/**
 
 # python

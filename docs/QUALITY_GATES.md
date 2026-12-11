@@ -7,6 +7,10 @@ schema drift, no private files visible to Git.
 A task is done when its `acceptance` entries hold. Tests use synthetic fixtures and mocked
 providers only: no network, no supplier data.
 
+## Phase completion
+All tasks `done`, the gate passes on Windows and Linux, originals match the migration manifest,
+and the Git tree is clean. Hosted CI becomes mandatory once a remote exists.
+
 ## Required scenarios
 | Scenario | Phase | State |
 |---|---|---|

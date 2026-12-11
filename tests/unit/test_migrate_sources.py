@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import migrate_sources as migrate
+import pytest
 
 JPEG = b"\xff\xd8\xff\xe0synthetic"
 
@@ -69,3 +70,26 @@ def test_tampered_manifest_cannot_delete_outside_the_store(tmp_path: Path) -> No
     text = path.read_text(encoding="utf-8").replace('"sources/d/', '"../orig/')
     path.write_text(text, encoding="utf-8")
     assert migrate.main(["--rollback", "--dataset", "d", "--workspace", str(workspace)]) == 1
+
+
+def test_rollback_keeps_copies_another_dataset_uses(tmp_path: Path) -> None:
+    source, workspace = make_source(tmp_path), tmp_path / "ws"
+    reference = tmp_path / "ref.jpg"
+    reference.write_bytes(JPEG + b"ref")
+    for name in ("one", "two"):
+        flags = ["--source", str(source), "--reference", str(reference), "--apply"]
+        assert migrate.main([*flags, "--dataset", name, "--workspace", str(workspace)]) == 0
+    migrate.rollback(workspace, "one")
+    assert len(list((workspace / "sources" / "_reference").rglob("*.jpg"))) == 1
+    assert len(list((workspace / "sources" / "two").rglob("*.jpg"))) == 2
+    migrate.rollback(workspace, "two")
+    assert not list((workspace / "sources").rglob("*.jpg"))
+
+
+@pytest.mark.parametrize("name", ["../../x", "_reference", "a/b", "", "Upper"])
+def test_unsafe_dataset_name_writes_nothing(tmp_path: Path, name: str) -> None:
+    source = make_source(tmp_path)
+    before = snapshot(tmp_path)
+    flags = ["--source", str(source), "--dataset", name, "--workspace", str(tmp_path / "ws")]
+    assert migrate.main([*flags, "--apply"]) == 1
+    assert snapshot(tmp_path) == before

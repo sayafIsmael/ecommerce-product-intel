@@ -4,11 +4,12 @@ tasks:
   - id: T01-01
     title: backup and restore commands for the database and source store
     status: todo
-    depends_on: [T00-10]
+    depends_on: [T00-11]
     acceptance:
-      - "backup writes a timestamped archive holding a consistent DB copy (SQLite backup API), sources/ and state/migrations/ with a hash list"
-      - "restore verifies every hash, refuses a non-empty target without --force, and a round trip reproduces DB rows and file hashes"
-      - "--dry-run writes nothing; tests/integration/test_backup.py uses synthetic files only"
+      - "backup --out FILE.zip holds a DB copy made with sqlite3.Connection.backup, sources/, state/migrations/ and a SHA-256 list; refuses to overwrite FILE or to write inside sources/"
+      - "restore FILE.zip verifies every hash before writing, rejects entries escaping the workspace, refuses a non-empty target without --force, keeps source files read-only"
+      - "round trip reproduces DB rows and file hashes; --dry-run writes nothing; backup refuses while a run lock is live"
+      - "tests/integration/test_backup.py uses synthetic files only; stub test in test_gates.py and RUNBOOK updated"
     docs: [docs/ARCHITECTURE.md, docs/RUNBOOK.md]
   - id: T01-02
     title: ingest the migration manifest (assets, source_files, dedup)
@@ -28,13 +29,13 @@ tasks:
     title: agent task packets and the submit command
     status: todo
     depends_on: [T01-02]
-    acceptance: ["invalid responses rejected with reasons; leases and retry limits apply"]
+    acceptance: ["invalid responses rejected with reasons; leases and retry limits apply; submit records agent and model on the attempt"]
     docs: [docs/adr/0003-agent-assisted-ai.md, docs/DATA_CONTRACTS.md]
   - id: T01-05
     title: regions, products, variants, observations and price observations
     status: todo
     depends_on: [T01-03, T01-04]
-    acceptance: ["scenarios for Phase 01 in docs/QUALITY_GATES.md pass"]
+    acceptance: ["scenarios for Phase 01 in docs/QUALITY_GATES.md pass", "review command lists and resolves review items"]
     docs: [docs/ARCHITECTURE.md, docs/QUALITY_GATES.md]
   - id: T01-06
     title: product URL candidates and independent verification
@@ -42,3 +43,9 @@ tasks:
     depends_on: [T01-05]
     acceptance: ["fabricated, 404, search, category and wrong-variant URLs rejected"]
     docs: [docs/QUALITY_GATES.md]
+  - id: T01-07
+    title: reconcile command for sources and derived folders
+    status: todo
+    depends_on: [T01-02]
+    acceptance: ["reports missing, corrupt and orphan files; rebuilds pending/processed/review from the DB; --dry-run writes nothing"]
+    docs: [docs/ARCHITECTURE.md]

@@ -3,7 +3,11 @@
 import subprocess
 import sys
 
-PRIVATE_SUFFIXES = (".jpg", ".jpeg", ".jfif", ".png", ".webp", ".csv", ".xlsx", ".db", ".log")
+PRIVATE_SUFFIXES = tuple(
+    "." + s
+    for s in "jpg jpeg jfif png webp gif bmp tif tiff heic avif csv tsv xls xlsx "
+    "db db-wal db-shm sqlite log zip tar gz 7z".split()
+)
 
 
 def offending(paths: list[str]) -> list[str]:

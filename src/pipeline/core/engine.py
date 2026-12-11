@@ -94,6 +94,10 @@ class Engine:
             ).fetchone()
             if row is not None:
                 return int(row[0])
+            for upstream in depends_on:
+                other = self.job(upstream)
+                if other.dataset_id != dataset_id or other.state is JobState.SUPERSEDED:
+                    raise ValueError(f"job {upstream} cannot be a dependency")
             now = self.clock()
             cursor = self.conn.execute(
                 "INSERT INTO jobs(dataset_id, stage, stage_version, identity, state, payload, "

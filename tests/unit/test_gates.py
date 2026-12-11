@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import check_private
 import check_registry
 from typer.testing import CliRunner
@@ -35,3 +37,33 @@ def test_unbuilt_commands_exit_2_and_name_their_phase() -> None:
     for args in (["ingest", "--dataset", "x"], ["template", "inspect", "t.csv"], ["export"]):
         result = CliRunner().invoke(app, args)
         assert result.exit_code == 2 and "Phase" in result.output
+
+
+def test_dry_runs_write_nothing_and_unbuilt_options_exit_2(tmp_path: Path) -> None:
+    cli, env = CliRunner(), {"PIPELINE_WORKSPACE": str(tmp_path)}
+    assert cli.invoke(app, ["init"], env=env).exit_code == 0
+    preview = cli.invoke(app, ["run", "--selftest", "3", "--dry-run"], env=env)
+    assert preview.exit_code == 0 and "Nothing written" in preview.output
+    assert cli.invoke(app, ["status", "--json"], env=env).output.strip() == "[]"
+    for args in (
+        ["run", "--budget", "1"],
+        ["run", "--phase", "1"],
+        ["run", "--selftest", "2", "--phase", "1"],
+    ):
+        assert cli.invoke(app, args, env=env).exit_code == 2
+    assert cli.invoke(app, ["status", "--json"], env=env).output.strip() == "[]"
+    done = cli.invoke(app, ["run", "--selftest", "2", "--phase", "0"], env=env)
+    assert done.exit_code == 0 and "job 2 selftest: ok" in done.output
+    assert cli.invoke(app, ["status", "--phase", "1", "--json"], env=env).output.strip() == "[]"
+    assert cli.invoke(app, ["retry", "--dry-run"], env=env).exit_code == 0
+
+
+def test_registry_requires_the_named_test_and_doc() -> None:
+    done = task("a", status="done") | {"acceptance": ["tests/unit/test_gates.py::test_nope"]}
+    assert check_registry.check([done]) == ["a: missing test tests/unit/test_gates.py::test_nope"]
+    assert check_registry.check([task("a") | {"docs": ["docs/NOPE.md"]}])
+    assert check_private.offending(["b.heic", "backups/x.zip", "s.db-wal"]) == [
+        "b.heic",
+        "backups/x.zip",
+        "s.db-wal",
+    ]

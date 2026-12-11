@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import stat
 import sys
@@ -40,6 +41,9 @@ def image_extension(path: Path) -> str | None:
 
 
 def manifest_path(workspace: Path, dataset: str) -> Path:
+    # same rule as WorkflowProfile.dataset; a leading '_' is reserved for shared folders
+    if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", dataset):
+        raise MigrationError(f"invalid dataset name: {dataset!r}")
     return workspace / "state" / "migrations" / f"{dataset}.json"
 
 
@@ -47,6 +51,7 @@ def build_plan(
     source: Path, references: list[Path], workspace: Path, dataset: str
 ) -> tuple[list[Entry], list[str]]:
     """(entries, skipped non-images)."""
+    manifest_path(workspace, dataset)  # rejects an unsafe name before anything happens
     if not source.is_dir():
         raise MigrationError(f"source folder not found: {source}")
     if workspace.resolve().is_relative_to(source.resolve()) or source.resolve().is_relative_to(
@@ -143,10 +148,21 @@ def rollback(workspace: Path, dataset: str) -> tuple[int, list[str]]:
     manifest = read_manifest(workspace, dataset)
     if manifest is None:
         raise MigrationError(f"no manifest for dataset {dataset}")
+    shared: set[str] = set()  # copies another dataset's live manifest still lists
+    own = manifest_path(workspace, dataset)
+    for other in own.parent.glob("*.json"):
+        if other == own:
+            continue
+        data = json.loads(other.read_text(encoding="utf-8"))
+        if data["status"] != "rolled_back":
+            shared.update(e["dest"] for e in data["entries"])
     removed = 0
     kept: list[str] = []
     for digest, dest in sorted({(e["sha256"], e["dest"]) for e in manifest["entries"]}):
         target = _destination(workspace, dest)
+        target.with_suffix(".partial").unlink(missing_ok=True)
+        if dest in shared:
+            continue
         if not target.exists():
             continue
         if sha256(target) != digest:

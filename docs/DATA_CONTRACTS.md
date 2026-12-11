@@ -16,6 +16,11 @@ Rules:
 - Models are closed and immutable. A breaking change bumps `schema_version` and keeps a reader
   for the old one if data was stored with it.
 - An `ok` result needs evidence; any other result needs a reason.
+- Each packet job lists its own assets and may cite only those. Asset paths stay in the packet.
+- A required template column cannot use `missing: blank` without a default or constant.
+
+Known limits, to settle in Phase 02: transforms take no parameters, canonical field names,
+`sources` and `validators` are free strings until the field registry exists.
 - Money is integer minor units. Unknown is absent, never guessed.
 - JSON Schema cannot express cross-field rules, so `submit` must validate with the models.
 - Examples: `config/*.example.yaml`, `config/mappings/`.

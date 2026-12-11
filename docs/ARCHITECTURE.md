@@ -21,8 +21,9 @@ Planned, each added by its phase's migration:
 
 ## Runtime harness
 Implemented in `core/`:
-- Job identity: stage, stage version, input hashes, config fingerprint. The provider is excluded,
-  so changing agent or model does not redo work. Enqueue is idempotent.
+- Job identity: stage, stage version, input hashes, payload, config fingerprint. The provider is
+  excluded, so changing agent or model does not redo work. Enqueue is idempotent.
+- Dependencies must be live jobs of the same dataset.
 - Claims use `BEGIN IMMEDIATE`. Leases expire; expired work is requeued until its attempt limit.
 - A result is accepted only from the current lease owner, and commits with the stage's rows.
 - One runner per dataset. After a crash: `resume --force-unlock`, or wait for expiry (5 minutes).

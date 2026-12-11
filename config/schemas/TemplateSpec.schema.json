@@ -88,6 +88,24 @@
       "title": "Newline",
       "type": "string"
     },
+    "quotechar": {
+      "default": "\"",
+      "maxLength": 1,
+      "minLength": 1,
+      "title": "Quotechar",
+      "type": "string"
+    },
+    "quoting": {
+      "default": "minimal",
+      "enum": [
+        "minimal",
+        "all",
+        "nonnumeric",
+        "none"
+      ],
+      "title": "Quoting",
+      "type": "string"
+    },
     "schema_version": {
       "const": "1",
       "default": "1",

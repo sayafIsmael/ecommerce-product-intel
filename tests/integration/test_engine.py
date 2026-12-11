@@ -166,3 +166,13 @@ def test_job_invalidated_while_failing_is_discarded(engine: Engine) -> None:
     report = run(engine, dataset, {"selftest": Failing()})
     assert (report.discarded, report.errors) == (1, 0)
     assert engine.job(job).state is JobState.SUPERSEDED
+
+
+def test_dependency_must_be_live_and_in_the_same_dataset(engine: Engine) -> None:
+    dataset, (up,) = seed(engine)
+    other = engine.ensure_dataset("other")
+    with pytest.raises(ValueError):
+        engine.enqueue(other, STAGE.spec(9), depends_on=[up])
+    engine.invalidate(up)
+    with pytest.raises(ValueError):
+        engine.enqueue(dataset, STAGE.spec(9), depends_on=[up])

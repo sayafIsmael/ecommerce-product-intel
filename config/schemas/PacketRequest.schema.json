@@ -19,6 +19,28 @@
       ],
       "title": "PacketAsset",
       "type": "object"
+    },
+    "PacketJob": {
+      "additionalProperties": false,
+      "properties": {
+        "asset_sha256s": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Asset Sha256S",
+          "type": "array"
+        },
+        "job_id": {
+          "title": "Job Id",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "job_id"
+      ],
+      "title": "PacketJob",
+      "type": "object"
     }
   },
   "additionalProperties": false,
@@ -35,12 +57,12 @@
       "title": "Instructions",
       "type": "string"
     },
-    "job_ids": {
+    "jobs": {
       "items": {
-        "type": "integer"
+        "$ref": "#/$defs/PacketJob"
       },
       "minItems": 1,
-      "title": "Job Ids",
+      "title": "Jobs",
       "type": "array"
     },
     "packet_id": {
@@ -70,7 +92,7 @@
   "required": [
     "packet_id",
     "stage",
-    "job_ids",
+    "jobs",
     "instructions"
   ],
   "title": "PacketRequest",
