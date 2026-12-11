@@ -1,0 +1,310 @@
+{
+  "$defs": {
+    "PriceRecord": {
+      "additionalProperties": false,
+      "description": "A price that is visible in the image and tied to one variant.\n\n`amount_minor` is integer poisha (BDT x 100). A price is only accepted when the image shows\nBDT explicitly, or when the profile says to assume the currency (then basis is\n`profile_assumed` and the row is flagged for review).",
+      "properties": {
+        "amount_minor": {
+          "exclusiveMinimum": 0,
+          "title": "Amount Minor",
+          "type": "integer"
+        },
+        "basis": {
+          "default": "explicit",
+          "enum": [
+            "explicit",
+            "profile_assumed"
+          ],
+          "title": "Basis",
+          "type": "string"
+        },
+        "confidence": {
+          "default": 1.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "currency": {
+          "const": "BDT",
+          "default": "BDT",
+          "title": "Currency",
+          "type": "string"
+        },
+        "note": {
+          "default": "",
+          "title": "Note",
+          "type": "string"
+        },
+        "raw_text": {
+          "minLength": 1,
+          "title": "Raw Text",
+          "type": "string"
+        },
+        "region_index": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Region Index"
+        }
+      },
+      "required": [
+        "raw_text",
+        "amount_minor"
+      ],
+      "title": "PriceRecord",
+      "type": "object"
+    },
+    "ProductRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "brand": {
+          "default": "",
+          "title": "Brand",
+          "type": "string"
+        },
+        "category": {
+          "default": "",
+          "title": "Category",
+          "type": "string"
+        },
+        "confidence": {
+          "default": 0.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "region_index": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Region Index"
+        },
+        "variants": {
+          "items": {
+            "$ref": "#/$defs/VariantRecord"
+          },
+          "minItems": 1,
+          "title": "Variants",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "variants"
+      ],
+      "title": "ProductRecord",
+      "type": "object"
+    },
+    "RegionRecord": {
+      "additionalProperties": false,
+      "description": "A rectangle in the source image. Evidence is always a region, never a whole caption.",
+      "properties": {
+        "confidence": {
+          "default": 0.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "type": "integer"
+        },
+        "label": {
+          "default": "",
+          "title": "Label",
+          "type": "string"
+        },
+        "note": {
+          "default": "",
+          "title": "Note",
+          "type": "string"
+        },
+        "role": {
+          "default": "primary",
+          "enum": [
+            "primary",
+            "background",
+            "pack_member",
+            "unreadable",
+            "shelf",
+            "label",
+            "price"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "integer"
+        },
+        "x": {
+          "minimum": 0,
+          "title": "X",
+          "type": "integer"
+        },
+        "y": {
+          "minimum": 0,
+          "title": "Y",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "title": "RegionRecord",
+      "type": "object"
+    },
+    "UrlCandidateRecord": {
+      "additionalProperties": false,
+      "description": "A candidate product detail URL. It is not evidence until the pipeline fetches it.",
+      "properties": {
+        "note": {
+          "default": "",
+          "title": "Note",
+          "type": "string"
+        },
+        "source": {
+          "default": "agent",
+          "title": "Source",
+          "type": "string"
+        },
+        "url": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "title": "UrlCandidateRecord",
+      "type": "object"
+    },
+    "VariantRecord": {
+      "additionalProperties": false,
+      "description": "A sellable unit: size, scent, shade, pack or GTIN.",
+      "properties": {
+        "confidence": {
+          "default": 0.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "gtin": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gtin"
+        },
+        "label": {
+          "default": "",
+          "title": "Label",
+          "type": "string"
+        },
+        "pack": {
+          "default": "",
+          "title": "Pack",
+          "type": "string"
+        },
+        "prices": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/PriceRecord"
+          },
+          "title": "Prices",
+          "type": "array"
+        },
+        "region_index": {
+          "minimum": 0,
+          "title": "Region Index",
+          "type": "integer"
+        },
+        "shade": {
+          "default": "",
+          "title": "Shade",
+          "type": "string"
+        },
+        "size": {
+          "default": "",
+          "title": "Size",
+          "type": "string"
+        },
+        "urls": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/UrlCandidateRecord"
+          },
+          "title": "Urls",
+          "type": "array"
+        }
+      },
+      "required": [
+        "region_index"
+      ],
+      "title": "VariantRecord",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One asset's discovery result. Regions are local indices for product and price evidence.",
+  "properties": {
+    "notes": {
+      "default": "",
+      "title": "Notes",
+      "type": "string"
+    },
+    "products": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ProductRecord"
+      },
+      "title": "Products",
+      "type": "array"
+    },
+    "regions": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/RegionRecord"
+      },
+      "title": "Regions",
+      "type": "array"
+    }
+  },
+  "title": "DiscoveryOutput",
+  "type": "object"
+}

@@ -4,7 +4,16 @@ version = "0.0.1"
 description = "CLI-first pipeline from supplier product images to verified e-commerce catalogs"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = ["typer", "rich", "pydantic>=2", "pyyaml"]
+dependencies = [
+    "typer",
+    "rich",
+    "pydantic>=2",
+    "pyyaml",
+    "pillow>=13.0.0",
+    "rapidocr>=3.10.1",
+    "onnxruntime>=1.32.0",
+    "zxing-cpp>=3.2.2",
+]
 
 [project.scripts]
 pipeline = "pipeline.cli.app:main"
@@ -48,3 +57,6 @@ layers = [
     "pipeline.storage",
     "pipeline.contracts",
 ]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["E501"]

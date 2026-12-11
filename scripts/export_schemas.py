@@ -7,6 +7,7 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from pipeline.contracts.config import ProviderConfig, WorkflowProfile
+from pipeline.contracts.discovery import DiscoveryOutput
 from pipeline.contracts.packets import PacketRequest, PacketResponse
 from pipeline.contracts.review import ReviewItem
 from pipeline.contracts.templates import MappingSpec, TemplateSpec
@@ -15,6 +16,7 @@ OUT = Path(__file__).resolve().parent.parent / "config" / "schemas"
 MODELS: tuple[type[BaseModel], ...] = (
     PacketRequest,
     PacketResponse,
+    DiscoveryOutput,
     ReviewItem,
     TemplateSpec,
     MappingSpec,

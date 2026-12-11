@@ -121,11 +121,16 @@ class Engine:
         return job_id
 
     def claim(
-        self, dataset_id: int, owner: str, lease_seconds: float, stages: Sequence[str] = ()
+        self,
+        dataset_id: int,
+        owner: str,
+        lease_seconds: float,
+        stages: Sequence[str] = (),
+        only: Sequence[int] = (),
     ) -> Job | None:
         with transaction(self.conn):
             self._recover_expired(dataset_id)
-            ready = self.claimable(dataset_id, stages)
+            ready = [i for i in self.claimable(dataset_id, stages) if not only or i in only]
             if not ready:
                 return None
             job_id, now = ready[0], self.clock()
@@ -139,6 +144,30 @@ class Engine:
                 (job_id, owner, now),
             )
             return self.job(job_id)
+
+    def park(self, job_id: int, owner: str, lease_seconds: float) -> None:
+        """Lease a job but wait for an external agent. The lease still expires."""
+        with transaction(self.conn):
+            self._owned(job_id, owner)
+            now = self.clock()
+            self.conn.execute(
+                "UPDATE jobs SET state = 'awaiting_external', lease_expires_at = ?, updated_at = ? "
+                "WHERE id = ?",
+                (now + lease_seconds, now, job_id),
+            )
+
+    def recover(self, dataset_id: int) -> None:
+        """Return jobs whose lease expired (crash, abandoned packet) to the queue."""
+        with transaction(self.conn):
+            self._recover_expired(dataset_id)
+
+    def pending(self, dataset_id: int, stage: str) -> list[Job]:
+        rows = self.conn.execute(
+            "SELECT * FROM jobs WHERE dataset_id = ? AND stage = ? AND state = 'pending' "
+            "ORDER BY id",
+            (dataset_id, stage),
+        ).fetchall()
+        return [_job(row) for row in rows]
 
     def heartbeat(self, job_id: int, owner: str, lease_seconds: float) -> None:
         with transaction(self.conn):
