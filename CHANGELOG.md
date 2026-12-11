@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0 (Phase 01, in progress)
+- Ingest with exact and near-duplicate detection; RapidOCR and zxing-cpp stages; agent packets
+  and all-or-nothing `submit`; regions, products, variants, prices; review queue.
+- URL verification: robots.txt, rate limit, redirect and private-host checks, identity-based
+  page matching; blocked sites go to review. `reconcile`, `backup`/`restore`, `export`.
+- Migrations 002 (discovery) and 003 (near-duplicate distance may be 0).
+- Base draft came from an earlier OpenCode session and was reviewed, repaired and tested.
+- Pilot: 24 images processed; gold labels and the quality gate are pending the owner.
+
 ## 0.0.1 (Phase 00)
 - Repository, quality gate, task registry and CI definition.
 - Versioned contracts: jobs, agent packets, review items, templates, mappings, configuration.

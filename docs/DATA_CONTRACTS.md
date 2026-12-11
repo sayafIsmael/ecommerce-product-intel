@@ -24,3 +24,4 @@ Known limits, to settle in Phase 02: transforms take no parameters, canonical fi
 - Money is integer minor units. Unknown is absent, never guessed.
 - JSON Schema cannot express cross-field rules, so `submit` must validate with the models.
 - Examples: `config/*.example.yaml`, `config/mappings/`.
+- `DiscoveryOutput` (`config/schemas/DiscoveryOutput.schema.json`): regions, products, variants, prices (integer poisha, basis explicit or profile_assumed), URL candidates. Every product, variant and price cites a region.

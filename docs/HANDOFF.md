@@ -1,28 +1,31 @@
-# Handoff (2026-12-11)
+# Handoff (2026-12-12)
 
 ## State
-Phase 00 complete and audited. Tag `phase-00-audited` (`phase-00` is the pre-audit state).
-No product data has been analysed. No remote. Evidence: `docs/history/phase-00-audit.md`.
+Phase 00 audited. Phase 01 code is built, tested and gated (121 tests, `scripts/verify.py` green)
+but the **Phase 01 quality gate is NOT passed**: it needs owner-confirmed pilot gold labels.
+The Phase 01 base draft came from an earlier OpenCode session; it was reviewed, repaired, tested.
+Real workspace: DB at schema v3, OCR and barcode done for all 303 dataset assets, 24-image pilot
+committed (33 products, 35 variants, 2 prices), 279 `discover` jobs still pending.
+Backup of the pre-migration DB: `workspace/state/pipeline.db.bak-pre003`.
 
-## Next task: T01-01, backup and restore (`tasks/phase-01.yaml`)
-Acceptance criteria are in the task. Read `docs/ARCHITECTURE.md` and `docs/RUNBOOK.md`.
-1. Confirm a clean start: `uv sync`, `uv run python scripts/verify.py` (46 tests).
-2. Add `src/pipeline/storage/backup.py` (create, verify, restore). Standard library only.
-3. In `src/pipeline/cli/app.py` replace the `backup` and `restore` stubs.
-4. Write `tests/integration/test_backup.py`, including a tampered archive and a `../` entry.
-5. Update `docs/RUNBOOK.md` (Backups), `CHANGELOG.md`, task status and this file.
-6. Gate, one commit. Do not push.
-Stop after T01-01. Do not start ingestion. Test only on synthetic files; backing up the real
-`workspace/` afterwards is the owner's call, with `--out` on another drive.
+## Next (owner decisions needed, then T01-08 / T01-09 in `tasks/phase-01.yaml`)
+1. Owner reviews `workspace/exports/discovered_products.csv` and confirms or corrects the 24 pilot
+   rows (gold labels). Then measure recall, price and URL precision (thresholds: QUALITY_GATES).
+2. Owner decides an agent quota or budget for the other 279 images (`packets` makes 8 per call;
+   use `--budget`). Full run only after step 1 passes.
+3. URL research: 5 candidates tried, 0 verified (4 sites refused with 403/429, 1 wrong size).
+   Blocked pages go to `review`; do not bypass. A manual `urls add` of reachable pages is allowed.
+Do not start Phase 02.
 
-## Blockers and open items
-- None for T01-01.
-- Owner: is a photo price such as `2430/-` cost or retail, and BDT? Needed before export.
-- Owner: a reference CSV template (Phase 02).
-- Owner: back up the original image folder to another drive.
-- `uv` was installed with winget: open a new terminal so it is on PATH.
+## Commands
+See `docs/RUNBOOK.md` (Phase 01 flow). `uv` PATH: open a new terminal after winget install.
+
+## Open items
+- Owner: is `650/-` or `2430/-` cost or retail, and BDT? Stored as `profile_assumed`, flagged.
+- Owner: reference CSV template (Phase 02); back up originals to another drive.
+- 112 open review items (mostly `url_unresolved`); shelf photos give brand-level results only.
 - Some photos contain supplier business cards. Do not extract personal data.
+- An `opencode-cli` process was running during this work; recheck `git status` before committing.
 
 ## Data locations
-- Originals (read only): `..\pending real name\Unsorted`
-- Copies and manifest: `workspace/sources/`, `workspace/state/migrations/supplier-01.json`
+Originals (read only): `..\pending real name\Unsorted`. Copies, manifest, DB, exports: `workspace/`.

@@ -3,7 +3,7 @@
 tasks:
   - id: T01-01
     title: backup and restore commands for the database and source store
-    status: todo
+    status: done
     depends_on: [T00-11]
     acceptance:
       - "backup --out FILE.zip holds a DB copy made with sqlite3.Connection.backup, sources/, state/migrations/ and a SHA-256 list; refuses to overwrite FILE or to write inside sources/"
@@ -13,7 +13,7 @@ tasks:
     docs: [docs/ARCHITECTURE.md, docs/RUNBOOK.md]
   - id: T01-02
     title: ingest the migration manifest (assets, source_files, dedup)
-    status: todo
+    status: done
     depends_on: [T01-01]
     acceptance:
       - "migration 002 adds assets and source_files; one asset per SHA-256, every original path kept"
@@ -21,31 +21,43 @@ tasks:
     docs: [docs/ARCHITECTURE.md, docs/DATA_CONTRACTS.md]
   - id: T01-03
     title: local OCR and barcode reading as engine stages
-    status: todo
+    status: done
     depends_on: [T01-02]
     acceptance: ["results cached by asset hash and stage version; mocked providers in tests"]
     docs: [docs/ARCHITECTURE.md]
   - id: T01-04
     title: agent task packets and the submit command
-    status: todo
+    status: done
     depends_on: [T01-02]
     acceptance: ["invalid responses rejected with reasons; leases and retry limits apply; submit records agent and model on the attempt"]
     docs: [docs/adr/0003-agent-assisted-ai.md, docs/DATA_CONTRACTS.md]
   - id: T01-05
     title: regions, products, variants, observations and price observations
-    status: todo
+    status: done
     depends_on: [T01-03, T01-04]
     acceptance: ["scenarios for Phase 01 in docs/QUALITY_GATES.md pass", "review command lists and resolves review items"]
     docs: [docs/ARCHITECTURE.md, docs/QUALITY_GATES.md]
   - id: T01-06
     title: product URL candidates and independent verification
-    status: todo
+    status: done
     depends_on: [T01-05]
     acceptance: ["fabricated, 404, search, category and wrong-variant URLs rejected"]
     docs: [docs/QUALITY_GATES.md]
   - id: T01-07
     title: reconcile command for sources and derived folders
-    status: todo
+    status: done
     depends_on: [T01-02]
     acceptance: ["reports missing, corrupt and orphan files; rebuilds pending/processed/review from the DB; --dry-run writes nothing"]
     docs: [docs/ARCHITECTURE.md]
+  - id: T01-08
+    title: pilot on 24 real images (local reading, agent packets, URL verification, export)
+    status: blocked
+    depends_on: [T01-06, T01-07]
+    acceptance: ["owner confirms gold labels for the pilot, then recall, price and URL precision are measured against docs/QUALITY_GATES.md thresholds"]
+    docs: [docs/QUALITY_GATES.md]
+  - id: T01-09
+    title: full dataset run in resumable batches within an agreed budget
+    status: blocked
+    depends_on: [T01-08]
+    acceptance: ["every dataset asset resolved or in review; discovered_products.csv exported"]
+    docs: [docs/RUNBOOK.md]

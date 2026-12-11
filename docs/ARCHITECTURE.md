@@ -53,6 +53,16 @@ reports blank and blocked rows.
 regenerable views of database state, never inputs.
 
 ## Technology
-Python 3.12, uv, Typer, Rich, Pydantic, stdlib `sqlite3` without an ORM. Planned: RapidOCR
-(Bengali was not in its model list, so verify and route to agent or review), zxing-cpp, HTTPX,
-Playwright only where a page needs JavaScript. No agent framework, queue server or microservices.
+Python 3.12, uv, Typer, Rich, Pydantic, stdlib `sqlite3` without an ORM. Phase 01 adds Pillow,
+RapidOCR (Bengali was not in its model list, so verify and route to agent or review), zxing-cpp,
+and a stdlib `urllib` page fetcher (robots.txt, per-host interval, redirect re-checks, 4 MiB cap;
+this replaces the planned HTTPX). Playwright only where a page needs JavaScript. No agent framework, queue server or microservices.
+
+## Phase 01 flow
+`ingest` -> assets, `source_files`, exact and near duplicates (migrations 002, 003).
+`run` -> OCR and barcode stages (cached by asset and stage version). `packets` parks `discover`
+jobs as `awaiting_external` and writes a folder per image; `submit` validates a whole response,
+then `commit_discovery` writes regions, products, variants, prices and review items in one
+transaction. Product URLs are candidates until `core/urls.py` fetches and verifies them.
+`--budget` caps agent packets or fetches per command (calls, not money). Reference images
+(role `reference`) never get jobs.

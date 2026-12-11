@@ -26,4 +26,18 @@ Rollback removes copies whose hash still matches and no other dataset lists. Onc
 roll it back.
 
 ## Backups
-No backup command yet (T01-01). Keep your own copy of the original images on another drive.
+`pipeline backup --out X.zip` and `pipeline restore X.zip [--force]`. Keep your own copy of the
+original images on another drive too.
+
+## Phase 01 flow
+```
+uv run pipeline init                         # applies migrations (v3)
+uv run pipeline ingest -d <name>             # manifest -> assets, duplicates, jobs
+uv run pipeline run -d <name>                # local OCR + barcode, resumable
+uv run pipeline packets -d <name> [--asset SHA_PREFIX ...] [--budget N]   # agent packets (max 8)
+#   the agent writes response.json in each packet folder
+uv run pipeline submit <packet>/response.json -d <name>
+uv run pipeline urls add --variant ID --url URL ; uv run pipeline urls verify -d <name>
+uv run pipeline review ; uv run pipeline reconcile ; uv run pipeline export -d <name>
+```
+`packets` reclaims expired leases first. Packet folders are working files under `workspace/`.
