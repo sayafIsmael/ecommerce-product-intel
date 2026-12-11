@@ -38,3 +38,21 @@ packets and submit: 33 products, 35 variants, 2 prices, 64 regions, 14 unreadabl
 - NOT measured: recall and precision. They need owner-confirmed gold labels. The gate stays open.
 - Not measured: tokens and time per image (no figures available to the agent).
 - Shelf photos with small labels yielded brand-level or unreadable regions, not variants.
+
+### Phase 01 full-run result (2026-12-12, all 303 dataset images, agent claude-code / claude-sonnet-5-5)
+The owner confirmed the photo prices are BDT and asked the agent to take the recommended
+decisions, so the full run went ahead before gold labels existed (the pilot gate stays open).
+- 303 of 303 `discover` jobs succeeded in 38 batches of 8; `reconcile` reports no missing,
+  corrupt or orphan files. Every dataset image has at least one non-background region.
+- 423 products, 477 variants, 23 price observations, 227 `unreadable` regions flagged.
+- Prices: all 23 are `profile_assumed` BDT. After the owner's BDT confirmation they were set to
+  `accepted` and their `price_currency_assumed` reviews resolved. Cost vs retail is still
+  unconfirmed. 454 variants have no photo price.
+- GTINs: 8 variants, each read from printed digits with a verified check digit (not scanner decoded).
+  Case, bundle and carton codes are deliberately not stored as unit GTINs.
+- URLs: 474 variants unresolved, 3 in review, 0 verified. No bulk web research was done.
+- Open reviews: 227 `unreadable_region` and 498 `url_unresolved` (both blocking), 4 `url_blocked`,
+  1 `url_rejected`, 22 `possible_duplicate_product`, 1 `near_duplicate`.
+- Shelf and wall photos yield a few low-confidence items plus unreadable regions, not full variants.
+- A mis-mapped batch 12 was found, purged and resubmitted correctly (backup `pipeline.db.bak-pre-fix12`).
+- NOT measured: recall and precision (no owner gold labels). All labels are the agent's own reading.

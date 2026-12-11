@@ -57,7 +57,7 @@ tasks:
     docs: [docs/QUALITY_GATES.md]
   - id: T01-09
     title: full dataset run in resumable batches within an agreed budget
-    status: blocked
+    status: in_progress
     depends_on: [T01-08]
     acceptance: ["every dataset asset resolved or in review; discovered_products.csv exported"]
     docs: [docs/RUNBOOK.md]

@@ -8,6 +8,8 @@
 - Migrations 002 (discovery) and 003 (near-duplicate distance may be 0).
 - Base draft came from an earlier OpenCode session and was reviewed, repaired and tested.
 - Pilot: 24 images processed; gold labels and the quality gate are pending the owner.
+- Full run: all 303 images discovered (423 products, 477 variants, 23 BDT prices, 227 unreadable
+  regions). Gold-label measurement still pending.
 
 ## 0.0.1 (Phase 00)
 - Repository, quality gate, task registry and CI definition.
