@@ -1,0 +1,26 @@
+# Contract: MappingSpec. Registration is refused while any column is needs_mapping.
+schema_version: "1"
+template_id: example
+template_version: 1
+version: 1
+columns:
+  - index: 0
+    column: "Product Name"
+    status: approved
+    field: product.name
+    sources: [label, verified_page]
+    transforms: [trim]
+    missing: block_row
+  - index: 1
+    column: "Size"
+    status: approved
+    field: variant.size
+    sources: [label, verified_page]
+    missing: review
+  - index: 2
+    column: "Status"
+    status: approved
+    constant: draft
+  - index: 3
+    column: "Code"
+    status: needs_mapping   # ambiguous: SKU, barcode or supplier code?

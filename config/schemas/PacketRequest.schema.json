@@ -1,0 +1,78 @@
+{
+  "$defs": {
+    "PacketAsset": {
+      "additionalProperties": false,
+      "properties": {
+        "asset_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Asset Sha256",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "asset_sha256",
+        "path"
+      ],
+      "title": "PacketAsset",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "assets": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/PacketAsset"
+      },
+      "title": "Assets",
+      "type": "array"
+    },
+    "instructions": {
+      "title": "Instructions",
+      "type": "string"
+    },
+    "job_ids": {
+      "items": {
+        "type": "integer"
+      },
+      "minItems": 1,
+      "title": "Job Ids",
+      "type": "array"
+    },
+    "packet_id": {
+      "minLength": 1,
+      "title": "Packet Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1",
+      "default": "1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "stage": {
+      "title": "Stage",
+      "type": "string"
+    },
+    "untrusted_content": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Untrusted Content",
+      "type": "array"
+    }
+  },
+  "required": [
+    "packet_id",
+    "stage",
+    "job_ids",
+    "instructions"
+  ],
+  "title": "PacketRequest",
+  "type": "object"
+}

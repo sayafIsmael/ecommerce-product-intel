@@ -1,0 +1,6 @@
+# One per dataset. Contract: WorkflowProfile.
+schema_version: "1"
+dataset: example-supplier
+assume_currency: BDT   # used only when a price shows no currency; such prices are flagged
+packet_batch_size: 8
+max_attempts: 3

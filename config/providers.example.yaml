@@ -1,0 +1,4 @@
+# Contract: ProviderConfig. Not loaded yet: Phase 01 adds config loading.
+schema_version: "1"
+mode: agent            # agent | api
+allow_paid_calls: false

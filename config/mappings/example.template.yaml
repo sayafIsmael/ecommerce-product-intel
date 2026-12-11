@@ -1,0 +1,13 @@
+# Illustrative only: describes no real store. Contract: TemplateSpec.
+schema_version: "1"
+template_id: example
+version: 1
+encoding: utf-8
+bom: true
+delimiter: ","
+newline: "\r\n"
+columns:
+  - {index: 0, name: "Product Name", required: true}
+  - {index: 1, name: "Size"}
+  - {index: 2, name: "Status"}
+  - {index: 3, name: "Code"}

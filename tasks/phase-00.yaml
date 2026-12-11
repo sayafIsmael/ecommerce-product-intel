@@ -1,0 +1,62 @@
+# status: todo | in_progress | done | blocked
+tasks:
+  - id: T00-01
+    title: Tooling, repository skeleton, ignore rules
+    status: done
+    depends_on: []
+    acceptance: [pyproject.toml, uv.lock, .gitignore]
+    docs: []
+  - id: T00-02
+    title: Agent instructions, documentation, ADRs
+    status: done
+    depends_on: [T00-01]
+    acceptance: [AGENTS.md, CLAUDE.md]
+    docs: [docs/ARCHITECTURE.md]
+  - id: T00-03
+    title: Task registry and quality gate
+    status: done
+    depends_on: [T00-01]
+    acceptance: [tests/unit/test_gates.py, scripts/verify.py]
+    docs: [docs/QUALITY_GATES.md]
+  - id: T00-04
+    title: Versioned contracts for jobs, packets, review and ports
+    status: done
+    depends_on: [T00-01]
+    acceptance: [tests/unit/test_contracts.py]
+    docs: [docs/DATA_CONTRACTS.md]
+  - id: T00-05
+    title: SQLite migration 001 (datasets and runtime tables)
+    status: done
+    depends_on: [T00-04]
+    acceptance: [tests/integration/test_engine.py::test_migrate_is_repeatable_and_detects_edits]
+    docs: [docs/ARCHITECTURE.md]
+  - id: T00-06
+    title: Engine kernel with self-test stage
+    status: done
+    depends_on: [T00-05]
+    acceptance: [tests/integration/test_engine.py]
+    docs: [docs/ARCHITECTURE.md]
+  - id: T00-07
+    title: CLI scaffold
+    status: done
+    depends_on: [T00-06]
+    acceptance: [tests/unit/test_gates.py::test_unbuilt_commands_exit_2_and_name_their_phase]
+    docs: [docs/RUNBOOK.md]
+  - id: T00-08
+    title: Reversible copy of original images into the source store
+    status: done
+    depends_on: [T00-01]
+    acceptance: [tests/unit/test_migrate_sources.py]
+    docs: [docs/RUNBOOK.md]
+  - id: T00-09
+    title: Template and mapping contracts, example configuration
+    status: done
+    depends_on: [T00-04]
+    acceptance: [tests/unit/test_contracts.py]
+    docs: [docs/DATA_CONTRACTS.md]
+  - id: T00-10
+    title: CI, check results, handoff, local checkpoint
+    status: done
+    depends_on: [T00-02, T00-03, T00-07, T00-08, T00-09]
+    acceptance: [.github/workflows/ci.yml, docs/HANDOFF.md]
+    docs: [docs/QUALITY_GATES.md]

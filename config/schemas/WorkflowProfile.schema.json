@@ -1,0 +1,47 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "assume_currency": {
+      "anyOf": [
+        {
+          "pattern": "^[A-Z]{3}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Assume Currency"
+    },
+    "dataset": {
+      "pattern": "^[a-z0-9][a-z0-9_-]*$",
+      "title": "Dataset",
+      "type": "string"
+    },
+    "max_attempts": {
+      "default": 3,
+      "minimum": 1,
+      "title": "Max Attempts",
+      "type": "integer"
+    },
+    "packet_batch_size": {
+      "default": 8,
+      "maximum": 50,
+      "minimum": 1,
+      "title": "Packet Batch Size",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": "1",
+      "default": "1",
+      "title": "Schema Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "dataset"
+  ],
+  "title": "WorkflowProfile",
+  "type": "object"
+}

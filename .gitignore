@@ -1,0 +1,28 @@
+# private data and runtime state
+/workspace/
+*.db
+*.db-*
+*.log
+.env
+.env.*
+!.env.example
+
+# supplier data never belongs in Git (synthetic fixtures excepted)
+*.jpg
+*.jpeg
+*.jfif
+*.png
+*.webp
+*.csv
+*.xlsx
+!tests/fixtures/**
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.import_linter_cache/
+dist/

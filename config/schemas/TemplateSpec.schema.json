@@ -1,0 +1,115 @@
+{
+  "$defs": {
+    "TemplateColumn": {
+      "additionalProperties": false,
+      "properties": {
+        "index": {
+          "minimum": 0,
+          "title": "Index",
+          "type": "integer"
+        },
+        "inferred_type": {
+          "default": "text",
+          "title": "Inferred Type",
+          "type": "string"
+        },
+        "max_length": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Length"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "required": {
+          "default": false,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "samples": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Samples",
+          "type": "array"
+        }
+      },
+      "required": [
+        "index",
+        "name"
+      ],
+      "title": "TemplateColumn",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "bom": {
+      "default": false,
+      "title": "Bom",
+      "type": "boolean"
+    },
+    "columns": {
+      "items": {
+        "$ref": "#/$defs/TemplateColumn"
+      },
+      "minItems": 1,
+      "title": "Columns",
+      "type": "array"
+    },
+    "delimiter": {
+      "default": ",",
+      "maxLength": 1,
+      "minLength": 1,
+      "title": "Delimiter",
+      "type": "string"
+    },
+    "encoding": {
+      "default": "utf-8",
+      "title": "Encoding",
+      "type": "string"
+    },
+    "newline": {
+      "default": "\r\n",
+      "enum": [
+        "\n",
+        "\r\n"
+      ],
+      "title": "Newline",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1",
+      "default": "1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "template_id": {
+      "minLength": 1,
+      "title": "Template Id",
+      "type": "string"
+    },
+    "version": {
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "template_id",
+    "version",
+    "columns"
+  ],
+  "title": "TemplateSpec",
+  "type": "object"
+}

@@ -1,0 +1,161 @@
+{
+  "$defs": {
+    "ColumnMapping": {
+      "additionalProperties": false,
+      "properties": {
+        "column": {
+          "title": "Column",
+          "type": "string"
+        },
+        "constant": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Constant"
+        },
+        "default": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Default"
+        },
+        "field": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Field"
+        },
+        "index": {
+          "minimum": 0,
+          "title": "Index",
+          "type": "integer"
+        },
+        "missing": {
+          "$ref": "#/$defs/MissingPolicy",
+          "default": "review"
+        },
+        "sources": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "status": {
+          "$ref": "#/$defs/MappingStatus",
+          "default": "needs_mapping"
+        },
+        "transforms": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Transform"
+          },
+          "title": "Transforms",
+          "type": "array"
+        },
+        "validators": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Validators",
+          "type": "array"
+        }
+      },
+      "required": [
+        "index",
+        "column"
+      ],
+      "title": "ColumnMapping",
+      "type": "object"
+    },
+    "MappingStatus": {
+      "enum": [
+        "approved",
+        "needs_mapping"
+      ],
+      "title": "MappingStatus",
+      "type": "string"
+    },
+    "MissingPolicy": {
+      "enum": [
+        "blank",
+        "block_row",
+        "review"
+      ],
+      "title": "MissingPolicy",
+      "type": "string"
+    },
+    "Transform": {
+      "description": "Closed allow-list: mappings are data and must not execute code.",
+      "enum": [
+        "trim",
+        "upper",
+        "lower",
+        "title",
+        "join",
+        "decimal_2"
+      ],
+      "title": "Transform",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "columns": {
+      "items": {
+        "$ref": "#/$defs/ColumnMapping"
+      },
+      "minItems": 1,
+      "title": "Columns",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": "1",
+      "default": "1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "template_id": {
+      "title": "Template Id",
+      "type": "string"
+    },
+    "template_version": {
+      "minimum": 1,
+      "title": "Template Version",
+      "type": "integer"
+    },
+    "version": {
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "template_id",
+    "template_version",
+    "version",
+    "columns"
+  ],
+  "title": "MappingSpec",
+  "type": "object"
+}

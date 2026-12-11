@@ -1,0 +1,27 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "allow_paid_calls": {
+      "default": false,
+      "title": "Allow Paid Calls",
+      "type": "boolean"
+    },
+    "mode": {
+      "default": "agent",
+      "enum": [
+        "agent",
+        "api"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1",
+      "default": "1",
+      "title": "Schema Version",
+      "type": "string"
+    }
+  },
+  "title": "ProviderConfig",
+  "type": "object"
+}
