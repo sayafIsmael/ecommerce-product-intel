@@ -168,6 +168,32 @@ def normalize(text: str) -> str:
     return " ".join(re.sub(r"[^0-9a-zঀ-৿]+", " ", text).split())
 
 
+def _brand_words(text: str) -> list[str]:
+    """Accent- and apostrophe-insensitive words; a U+FFFD (a lost character) becomes a wildcard."""
+    text = html.unescape(text).replace("\ufffd", "\x00")
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c)).casefold()
+    text = re.sub(r"['\u2019`]", "", text)
+    return re.sub(r"[^0-9a-z\x00\u0980-\u09ff]+", " ", text).split()
+
+
+def brand_in(brand: str, words: set[str]) -> bool:
+    """Every brand word (len >= 2, not a stopword) matches a word of `words`.
+
+    Shops spell L'Oréal as "Loreal" and a brand read from a photo can carry a lost
+    character, so the comparison ignores accents and apostrophes and lets a lost
+    character stand for any one letter.
+    """
+    seen = {w for text in words for w in _brand_words(text)}
+    for word in _brand_words(brand):
+        if len(word) < 2 or word in STOPWORDS:
+            continue
+        pattern = re.compile("".join("." if c == "\x00" else re.escape(c) for c in word))
+        if not any(pattern.fullmatch(s) for s in seen):
+            return False
+    return True
+
+
 def tokens(text: str) -> set[str]:
     return {word for word in normalize(text).split() if len(word) >= 2 and word not in STOPWORDS}
 
@@ -320,8 +346,7 @@ def verify_page(
             return "identity"
         return "body" if words <= body_words else "none"
 
-    brand_words = tokens(brand)
-    if brand_words and where(brand_words) != "identity":
+    if tokens(brand) and not brand_in(brand, set(identity.split())):
         return UrlVerdict("rejected", "wrong_brand", "brand is not in the page identity", evidence)
     name_words = tokens(name)
     if name_words:

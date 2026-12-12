@@ -228,3 +228,13 @@ def test_http_errors_are_returned_as_pages(site: tuple[str, dict]) -> None:
     )
     assert page.status == 404
     assert urllib.error.HTTPError is not None
+
+
+def test_brand_matches_across_accents_apostrophes_and_a_lost_character():
+    from pipeline.core.web import brand_in
+
+    page = {"Loreal", "Paris", "Elvive", "Tresemme", "Shampoo"}
+    assert brand_in("L'Oréal Paris Elvive", page)
+    assert brand_in("L'Or\ufffdal Paris", page)
+    assert brand_in("TRESemm\ufffd", page)
+    assert not brand_in("Garnier", page)
