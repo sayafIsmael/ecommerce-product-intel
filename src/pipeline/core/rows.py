@@ -143,7 +143,8 @@ def gather(conn: sqlite3.Connection, dataset_id: int, policy: Policy) -> list[Va
                 data.facts["image"] = [u for u in data.facts["image"] if u in good]
             pages.append(data)
         for manual in conn.execute(
-            "SELECT url, amount, currency, note FROM manual_prices WHERE variant_id = ? ORDER BY id",
+            "SELECT url, amount, currency, note FROM manual_prices "
+            "WHERE variant_id = ? ORDER BY id",
             (vid,),
         ).fetchall():
             pages.append(
@@ -276,7 +277,7 @@ def candidate_values(item: VariantInput, policy: Policy) -> tuple[dict[str, str]
         price_kind = "estimated_from_similar_listing"
         notes.append("price_is_an_estimate")
     price_source = (
-        f"{'page' if web_page and not web_page.status.startswith('search') else 'search result'} {web_page.url}"
+        f"{'search result' if web_page.status.startswith('search') else 'page'} {web_page.url}"
         if web_page
         else ""
     )
