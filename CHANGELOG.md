@@ -6,7 +6,7 @@
   hand-picked web-search pages; their photos fill `image_urls` only after the exact-page photos and
   never supply a price. Report column `image_basis`: exact_product_page / other_pack_same_product /
   closest_product_page / none. Annotated `x_has_image` shows the same. Only https photo links are kept.
-- Result: 388 of 423 products have photo links (was 209 rows).
+- Result: 395 of 423 products have photo links (was 209 rows); 28 products have none.
 
 ## 0.2.4
 - Every row now carries generated listing fields: proposed `categories` (Beauty & Personal Care tree),
