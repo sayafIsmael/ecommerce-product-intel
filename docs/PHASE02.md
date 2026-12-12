@@ -36,7 +36,7 @@ A template change needs only `template inspect`, an edited mapping and `enrich e
 | `brand` | photo reading | review |
 | `price` | BDT page price; else foreign page price x FX x 1.15 (estimate, flagged); else photo price (flagged). See `price_kind` in the report. Unknown currencies are never guessed | block row |
 | `cost_price` | supplier photo price (BDT) unless `--photo-price-as retail\|ignore` | blank |
-| `image_urls`, `variant_image` | photo links from the verified page's structured data, at most 10, only links that answered as an image | review |
+| `image_urls`, `variant_image` | photo links (https only, at most 10, only links that answered as an image): exact verified page first, then a same-product page of another pack size, then a hand-picked closest page. See `image_basis` in the report. Other-pack and closest pages never supply a price | review |
 | `barcode` | GTIN from the label scan, else the page's GTIN | blank |
 | `option1_name/value` | only when a product has several ready variants: Size, else Shade, else Variant; values unique | blank |
 | `description`, `categories`, `seo_title`, `seo_description`, `sku` | generated from brand, name, size, variant only (`core/listing.py`); categories are proposed names; sku is `PI-<variant id>` | blank |
@@ -57,8 +57,13 @@ names the page behind every price and photo.
 1. **Photo price**: cost (default) or retail? `--photo-price-as retail` makes it the selling price.
 2. **Suggested pages** (`url_trust=review`): the product matched but the variant tagline was not on
    the page. `--include-suggested` lets them supply prices and photos. Default is now on (owner asked for full coverage).
-3. **Categories**: the store's category names are unknown, so `categories` is blank.
+3. **Categories**: the store's category names are unknown, so `categories` holds proposed names (Beauty & Personal Care tree); rename them in the store or in `core/listing.py`.
 4. **Third-party photos and prices**: photo links point at other shops' images. The owner confirmed they may use them. Arogga's logo overlay is removed from its photo address; other shops' photos are used as served.
 5. **Stock** is blank on purpose: the photos give no quantity.
 
 6. **Estimated prices**: FX rates in `config/fx_rates.yaml` (as of 2026-12-10) and the 1.15 uplift are estimates, not quotes. Confirm or change.
+
+## Photo review and corrections
+`config/corrections.yaml` holds name fixes found by comparing the export with the original photos
+(keyed by product id, applied at export time, with the evidence). Each fixed row carries
+`name_corrected_after_photo_review` in the report. Add an entry there instead of editing the database.
