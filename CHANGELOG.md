@@ -7,8 +7,10 @@
   -> supplier photo price as last resort, flagged `supplier_photo`. Report column `price_kind`.
 - `urls discover` proposes pages from shop sitemaps (85k pages indexed); `enrich price` records a
   price found by search (migration 006). Suggested pages are now used by default.
-- Result: 241 import-ready rows of 477 (202 with images); about 59 unreadable and about 177 with no
-  price source stay held back.
+- Result: 294 import-ready rows of 477 (202 with images). 183 held back: about 60 unreadable or
+  low-confidence photos, and about 123 readable products with no pack size or no exact shop listing.
+- About 55 prices were recorded by hand from named shop listings (`enrich price`), only where brand,
+  product, variant and pack size matched exactly.
 
 ## 0.2.0 (Phase 02, built; quality gate open)
 - Owner template `type1` (40 columns, name and price required) described as `config/templates/type1.template.yaml`;
