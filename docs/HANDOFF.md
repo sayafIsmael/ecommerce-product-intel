@@ -15,10 +15,12 @@ Backups: `workspace/state/pipeline.db.bak-pre003`, `.bak-pre-fix12`, `.bak-pre-p
    `products-dictionary-en.csv`). The template requires `name` and `price` to create a product.
    Only 23 variants have a photo price and its cost-vs-retail meaning is unconfirmed, so the
    price policy must be decided first. Use the `TemplateSpec`/`MappingSpec` contracts.
-3. URL research (done for rows with brand, product and size; 2026-12-12): ~123 variants searched.
-   10 `exact_url` (page-verified), 68 `suggested_url` (found by search; fetch blocked or the free-text
-   variant label is not on the page), 399 blank. Unsized rows (~235) were not researched.
-   Next: owner spot-check of `suggested_url`; research unsized rows only after the owner decides.
+3. URL research (2026-12-12, two passes): about 250 variants searched, including unsized rows whose
+   brand, product and variant were clear. 23 `exact_url` (page-verified), 156 `suggested_url` (found by
+   search; fetch blocked or the free-text variant label is not on the page), 298 blank. Blank rows are
+   mostly unreadable names/variants (confidence < 0.6) or products with no web listing found.
+   Next: owner spot-check of `suggested_url`; remaining named products (Vatika, Nivea, Jergens,
+   TRESemme, Bio Active, Cosmo) can be researched the same way: `urls add`, `urls verify`, `export --force`.
    Blocked pages stay in review; never bypass.
 Do not start Phase 02 code before the price decision.
 

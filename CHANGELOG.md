@@ -24,4 +24,4 @@
   accepted unknown encodings and blankable required columns; archive and HEIC files not ignored.
 - Added: `--phase`, `--budget` (exits 2 until Phase 01), `retry --dry-run`, run progress,
   per-job packet assets, template quoting, dependency checks, stricter task registry checks.
-- URL research: export gains `suggested_url` (search-found, not page-verified); size check accepts a label that prints two units ("75 g (2.6 OZ)"); 10 verified and 68 suggested links added for rows with a size.
+- URL research: export gains `suggested_url` (search-found, not page-verified); size check accepts a label that prints two units ("75 g (2.6 OZ)"); 10 verified and 68 suggested links added for rows with a size. Second pass (including unsized rows with clear identity): 23 verified, 156 suggested in total.
