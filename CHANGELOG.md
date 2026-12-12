@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.3
+- Owner released the low-confidence and partly legible products with estimated prices
+  (`enrich export --release-doubtful`, default on). Reading notes such as "(variant not legible)" are
+  stripped from names; the report notes `released_low_confidence_reading`. Products with no usable
+  listing are priced from comparable products (`price_kind=estimated_from_comparable_products`).
+- Result: all 477 rows import-ready, 209 with images. Price kinds: 275 shop price, 177 estimates
+  (closest listing or comparable products), 17 photo price, 8 foreign-price estimate.
+
 ## 0.2.2
 - Owner asked for estimated prices on every leftover item. Where a product has no exact pack-size
   match, `enrich price --note "ESTIMATE ..."` records the closest shop listing; the export flags it

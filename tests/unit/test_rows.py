@@ -216,6 +216,29 @@ def test_closest_listing_estimate_is_flagged_and_loses_to_a_real_price() -> None
     assert real.values["price"] == "450" and real.report["price_kind"] == "page_bdt"
 
 
+def test_release_doubtful_keeps_low_confidence_rows_flagged_and_cleans_the_name() -> None:
+    template, mapping = load()
+    shaky = item(
+        1,
+        name="Protex Soap (variant not legible)",
+        confidence=0.2,
+        pages=[
+            PageData(
+                0,
+                "estimate:comparable-products",
+                "search_estimate",
+                {"price": ["80"], "currency": ["BDT"]},
+            )
+        ],
+    )
+    (held,) = build_rows([shaky], template, mapping, Policy())
+    assert not held.ready
+    (kept,) = build_rows([shaky], template, mapping, Policy(release_doubtful=True))
+    assert kept.ready and "legible" not in kept.values["name"]
+    assert kept.report["price_kind"] == "estimated_from_comparable_products"
+    assert "released_low_confidence_reading" in kept.report["notes"]
+
+
 def test_unknown_currency_is_never_guessed() -> None:
     template, mapping = load()
     policy = Policy(fx=FX)

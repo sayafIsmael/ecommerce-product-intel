@@ -827,6 +827,9 @@ def enrich_export(
     estimate_foreign: Annotated[
         bool, typer.Option(help="Convert foreign page prices to an estimated BDT price")
     ] = True,
+    release_doubtful: Annotated[
+        bool, typer.Option(help="Keep low-confidence readings (owner approved), flagged in report")
+    ] = True,
     sample: Annotated[int, typer.Option(min=0, help="Also write a sample of N products")] = 0,
     force: Annotated[bool, typer.Option(help="Overwrite earlier files")] = False,
 ) -> None:
@@ -849,6 +852,7 @@ def enrich_export(
         statuses=("verified", "review") if include_suggested else ("verified",),
         fx=rates,
         uplift=Decimal(str(fx_data.get("import_uplift", "1.15"))),
+        release_doubtful=release_doubtful,
     )
     items = gather(engine.conn, dataset_id, policy)
     built = build_rows(items, spec, maps, policy)

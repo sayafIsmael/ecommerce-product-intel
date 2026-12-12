@@ -11,7 +11,7 @@ import os
 import re
 import sqlite3
 import unicodedata
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any, Literal
@@ -60,6 +60,8 @@ class Policy:
     photo_fallback: bool = True
     """When nothing else quotes a price, the supplier photo price fills `price` (and is flagged)."""
     checked_images_only: bool = True
+    release_doubtful: bool = False
+    """Owner-approved: keep low-confidence or partly legible products, flagged in the report."""
     """Export a photo link only after `enrich images` saw it answer as an image."""
 
 
@@ -274,7 +276,11 @@ def candidate_values(item: VariantInput, policy: Policy) -> tuple[dict[str, str]
     price: Decimal | None = web
     price_kind = "page_bdt" if web is not None else ""
     if web is not None and web_page is not None and web_page.status == "search_estimate":
-        price_kind = "estimated_from_similar_listing"
+        price_kind = (
+            "estimated_from_comparable_products"
+            if web_page.url.startswith("estimate:")
+            else "estimated_from_similar_listing"
+        )
         notes.append("price_is_an_estimate")
     price_source = (
         f"{'search result' if web_page.status.startswith('search') else 'page'} {web_page.url}"
@@ -363,9 +369,23 @@ def _guard(value: str) -> str:
     return "'" + value if value[:1] in ("=", "+", "-", "@", "\t", "\r") else value
 
 
+DOUBT_NOTE = re.compile(
+    r"\s*\([^)]*(?:hidden|unreadable|unclear|unknown|illegible|legible|partly|obscured|"
+    r"not fully visible)[^)]*\)",
+    re.I,
+)
+
+
+def clean_doubtful(name: str) -> str:
+    """Drop parenthetical reading notes such as "(variant not legible)" from a name."""
+    return DOUBT_NOTE.sub("", name).strip()
+
+
 def build_rows(
     items: list[VariantInput], template: TemplateSpec, mapping: MappingSpec, policy: Policy
 ) -> list[BuiltRow]:
+    if policy.release_doubtful:
+        items = [replace(it, name=clean_doubtful(it.name)) for it in items]
     by_column = {c.column: c for c in mapping.columns}
     prepared: dict[int, tuple[dict[str, str], dict[str, Any], list[str]]] = {}
     for item in items:
@@ -374,7 +394,10 @@ def build_rows(
         page_confirmed = any(page.status == "verified" for page in item.pages)
         if item.confidence < policy.min_confidence and not page_confirmed:
             # A verified page already matched the name, brand and size read from the photo.
-            reasons.append("low_confidence_identity")
+            if policy.release_doubtful:
+                report["notes"].append("released_low_confidence_reading")
+            else:
+                reasons.append("low_confidence_identity")
         if DOUBTFUL_NAME.search(item.name) or DOUBTFUL_NAME.search(item.brand):
             reasons.append("name_marked_doubtful")
         if not values["variant.price"]:
