@@ -84,14 +84,46 @@ def shadow(w, h):
     return sh.filter(ImageFilter.GaussianBlur(h * 0.35)), pad
 
 
+def studio(size, tint):
+    """Clean studio backdrop: soft wall gradient, a floor plane and a faint horizon line."""
+    W, H = size
+    hor = int(H * 0.77)
+    wall_top = (255, 255, 255)
+    wall_bot = tuple(int(255 - (255 - c) * 0.55) for c in tint)
+    floor_top = tuple(int(255 - (255 - c) * 0.75) for c in tint)
+    floor_bot = tuple(int(255 - (255 - c) * 0.35) for c in tint)
+    arr = np.zeros((H, W, 3), dtype=np.float32)
+    for y in range(H):
+        if y < hor:
+            t = (y / hor) ** 1.6
+            c = [wall_top[i] + (wall_bot[i] - wall_top[i]) * t for i in range(3)]
+        else:
+            t = (y - hor) / max(H - hor, 1)
+            c = [floor_top[i] + (floor_bot[i] - floor_top[i]) * t for i in range(3)]
+        arr[y, :, :] = c
+    img = Image.fromarray(arr.astype("uint8"))
+    # soft vignette to keep focus in the centre
+    v = Image.new("L", size, 0)
+    ImageDraw.Draw(v).ellipse((-W * 0.25, -H * 0.2, W * 1.25, H * 1.25), fill=255)
+    v = v.filter(ImageFilter.GaussianBlur(min(W, H) * 0.2))
+    img = Image.composite(img, Image.new("RGB", size, tuple(int(c * 0.965) for c in floor_bot)), v)
+    ImageDraw.Draw(img).line((0, hor, W, hor), fill=tuple(int(c * 0.93) for c in floor_top), width=2)
+    return img.convert("RGBA"), hor
+
+
+def reflect(pr, strength=0.22):
+    fl = pr.transpose(Image.FLIP_TOP_BOTTOM)
+    h = int(fl.size[1] * 0.28)
+    fl = fl.crop((0, 0, fl.size[0], h))
+    a = np.array(fl)
+    fade = np.linspace(strength, 0, h)[:, None]
+    a[..., 3] = (a[..., 3] * fade).astype("uint8")
+    return Image.fromarray(a).filter(ImageFilter.GaussianBlur(1.2))
+
+
 def compose(items, tint, size=(S, S), name=""):
     W, H = size
-    bgc = Image.new("RGB", size, (255, 255, 255))
-    mask = Image.new("L", size, 0)
-    r = int(min(W, H) * 0.42)
-    ImageDraw.Draw(mask).ellipse((W // 2 - r, int(H * 0.48) - r, W // 2 + r, int(H * 0.48) + r), fill=255)
-    mask = mask.filter(ImageFilter.GaussianBlur(min(W, H) * 0.12))
-    canvas = Image.composite(Image.new("RGB", size, tint), bgc, mask).convert("RGBA")
+    canvas, hor = studio(size, tint)
     n = len(items)
     items = sorted(items, key=lambda t: -t.size[1] / t.size[0])  # tall first
     left, right = [], []
@@ -119,13 +151,15 @@ def compose(items, tint, size=(S, S), name=""):
     for d, it, ww, hh in dims:
         pos.append((d, it, x, ww, hh))
         x += ww - overlap * W * k / 1.0 * 0.5
-    base = H * 0.79
+    base = H * 0.84 if W == H else H * 0.86
     for d, it, x0, ww, hh in sorted(pos, key=lambda p: -p[0]):
         ww, hh = int(ww), int(hh)
         y_base = base - d * H * 0.02
         pr = it.resize((max(ww, 1), max(hh, 1)), Image.LANCZOS)
         sh, pad = shadow(int(ww * 0.95), max(int(hh * 0.06), 8))
         canvas.alpha_composite(sh, (int(x0 + ww / 2 - sh.size[0] / 2), int(y_base - sh.size[1] / 2)))
+        rf = reflect(pr)
+        canvas.alpha_composite(rf, (int(x0), int(y_base)))
         canvas.alpha_composite(pr, (int(x0), int(y_base - hh)))
     return canvas.convert("RGB")
 

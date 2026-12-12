@@ -81,6 +81,6 @@ def scene(items, cfg, size):
 
 for name, cfg in PICKS.items():
     items = [load(h) for h in cfg["items"]]
-    scene(items, cfg, (1200, 1200)).save(f"{D}/{name}.jpg", quality=93)
-    scene(items, cfg, (1600, 600)).save(f"{D}/{name}_banner.jpg", quality=93)
+    B.compose(items, cfg['tint'], (1200, 1200)).save(f"{D}/{name}.jpg", quality=93)
+    B.compose(items, cfg['tint'], (1600, 600)).save(f"{D}/{name}_banner.jpg", quality=93)
     print("built", name)
