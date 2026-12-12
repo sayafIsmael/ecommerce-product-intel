@@ -34,7 +34,7 @@ A template change needs only `template inspect`, an edited mapping and `enrich e
 | `handle` | slug of brand + name; `-<product id>` added on a clash | block row |
 | `name` | brand + product (+ size for a single-variant product), each part only if absent, max 200 | block row |
 | `brand` | photo reading | review |
-| `price` | **Bangladeshi page price in BDT** from a verified page. Other currencies are never copied | block row |
+| `price` | BDT page price; else foreign page price x FX x 1.15 (estimate, flagged); else photo price (flagged). See `price_kind` in the report. Unknown currencies are never guessed | block row |
 | `cost_price` | supplier photo price (BDT) unless `--photo-price-as retail\|ignore` | blank |
 | `image_urls`, `variant_image` | photo links from the verified page's structured data, at most 10, only links that answered as an image | review |
 | `barcode` | GTIN from the label scan, else the page's GTIN | blank |
@@ -55,8 +55,9 @@ names the page behind every price and photo.
 ## Decisions the owner still has to confirm (gate T02-05)
 1. **Photo price**: cost (default) or retail? `--photo-price-as retail` makes it the selling price.
 2. **Suggested pages** (`url_trust=review`): the product matched but the variant tagline was not on
-   the page. `--include-suggested` lets them supply prices and photos. Default is off.
+   the page. `--include-suggested` lets them supply prices and photos. Default is now on (owner asked for full coverage).
 3. **Categories**: the store's category names are unknown, so `categories` is blank.
-4. **Third-party photos and prices**: photo links point at other shops' images. Check that you may use
-   them. Arogga's logo overlay is removed from its photo address; other shops' photos are used as served.
+4. **Third-party photos and prices**: photo links point at other shops' images. The owner confirmed they may use them. Arogga's logo overlay is removed from its photo address; other shops' photos are used as served.
 5. **Stock** is blank on purpose: the photos give no quantity.
+
+6. **Estimated prices**: FX rates in `config/fx_rates.yaml` (as of 2026-12-10) and the 1.15 uplift are estimates, not quotes. Confirm or change.

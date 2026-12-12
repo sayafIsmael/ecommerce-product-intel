@@ -54,6 +54,11 @@ class Policy:
     statuses: tuple[str, ...] = ("verified",)
     min_confidence: float = 0.6
     currency: str = "BDT"
+    fx: dict[str, Decimal] = field(default_factory=dict)
+    """Taka per foreign unit. Empty means foreign prices are not converted."""
+    uplift: Decimal = Decimal("1.15")
+    photo_fallback: bool = True
+    """When nothing else quotes a price, the supplier photo price fills `price` (and is flagged)."""
     checked_images_only: bool = True
     """Export a photo link only after `enrich images` saw it answer as an image."""
 
@@ -137,6 +142,18 @@ def gather(conn: sqlite3.Connection, dataset_id: int, policy: Policy) -> list[Va
                 }
                 data.facts["image"] = [u for u in data.facts["image"] if u in good]
             pages.append(data)
+        for manual in conn.execute(
+            "SELECT url, amount, currency FROM manual_prices WHERE variant_id = ? ORDER BY id",
+            (vid,),
+        ).fetchall():
+            pages.append(
+                PageData(
+                    0,
+                    str(manual["url"]),
+                    "search",
+                    {"price": [str(manual["amount"])], "currency": [str(manual["currency"])]},
+                )
+            )
         paths = conn.execute(
             "SELECT DISTINCT s.original_path FROM observations o "
             "JOIN regions r ON r.id = o.region_id "
@@ -206,15 +223,36 @@ def _web_price(
         seen.append({"url": page.url, "price": price, "currency": cur, "trust": page.status})
         if cur == currency:
             try:
-                quotes.append((0 if page.status == "verified" else 1, Decimal(price), page))
+                quotes.append(
+                    ({"verified": 0, "review": 1}.get(page.status, 2), Decimal(price), page)
+                )
             except InvalidOperation:
                 continue
     if not quotes:
         return None, None, seen, []
     best = min(rank for rank, _, _ in quotes)
-    top = sorted((p, page) for rank, p, page in quotes if rank == best)
+    top = sorted(((p, page) for rank, p, page in quotes if rank == best), key=lambda t: t[0])
     notes = ["price_sources_differ"] if len({p for p, _ in top}) > 1 else []
     return top[0][0], top[0][1], seen, notes
+
+
+def _estimate(pages: list[PageData], policy: Policy) -> tuple[Decimal | None, PageData | None, str]:
+    """Lowest converted foreign price, rounded to 5 taka. Never used when a BDT price exists."""
+    best: tuple[Decimal, PageData, str] | None = None
+    for page in pages:
+        price = (page.facts.get("price") or [""])[0]
+        cur = (page.facts.get("currency") or [""])[0]
+        rate = policy.fx.get(cur)
+        if not price or rate is None or cur == policy.currency:
+            continue
+        try:
+            taka = Decimal(price) * rate * policy.uplift
+        except InvalidOperation:
+            continue
+        taka = (taka / 5).to_integral_value() * 5
+        if taka > 0 and (best is None or taka < best[0]):
+            best = (taka, page, f"{price} {cur} x {rate} x {policy.uplift}")
+    return (best[0], best[1], best[2]) if best else (None, None, "")
 
 
 def _images(pages: list[PageData]) -> tuple[list[str], str]:
@@ -231,12 +269,28 @@ def candidate_values(item: VariantInput, policy: Policy) -> tuple[dict[str, str]
     if len(item.photo_prices) > 1:
         notes.append("photo_price_conflict")
     price: Decimal | None = web
-    price_source = f"page {web_page.url}" if web_page else ""
+    price_kind = "page_bdt" if web is not None else ""
+    price_source = (
+        f"{'page' if web_page and web_page.status != 'search' else 'search result'} {web_page.url}"
+        if web_page
+        else ""
+    )
+    if web is None:
+        estimate, est_page, working = _estimate(item.pages, policy)
+        if estimate is not None and est_page is not None:
+            price, price_kind = estimate, "estimated_from_foreign_price"
+            price_source = f"estimate {working} ({est_page.url})"
+            notes.append("price_is_an_estimate")
     cost: Decimal | None = None
     if photo is not None and policy.photo_price_as == "cost":
         cost = photo
     elif photo is not None and policy.photo_price_as == "retail":
-        price, price_source = photo, "supplier photo price (treated as retail)"
+        price, price_kind = photo, "supplier_photo"
+        price_source = "supplier photo price (treated as retail)"
+    if price is None and photo is not None and policy.photo_fallback:
+        price, price_kind, cost = photo, "supplier_photo", None
+        price_source = "supplier photo price (cost or retail not confirmed)"
+        notes.append("price_is_the_photo_price")
     images, image_url = _images(item.pages)
     barcode = item.gtin
     if not barcode:
@@ -256,6 +310,7 @@ def candidate_values(item: VariantInput, policy: Policy) -> tuple[dict[str, str]
     }
     report = {
         "price_source": price_source,
+        "price_kind": price_kind,
         "web_prices_seen": seen,
         "photo_price_bdt": ";".join(_money(p) for p in item.photo_prices),
         "photo_price_use": policy.photo_price_as if photo is not None else "",
@@ -459,6 +514,7 @@ REPORT_COLUMNS = (
     "name",
     "price",
     "price_source",
+    "price_kind",
     "photo_price_bdt",
     "photo_price_use",
     "cost_price",
@@ -490,6 +546,7 @@ def write_report(rows: list[BuiltRow], originals: dict[int, str], out: Path) -> 
                     "name": _guard(built.values.get("name", "")),
                     "price": built.values.get("price", ""),
                     "price_source": report["price_source"],
+                    "price_kind": report["price_kind"],
                     "photo_price_bdt": report["photo_price_bdt"],
                     "photo_price_use": report["photo_price_use"],
                     "cost_price": built.values.get("cost_price", ""),

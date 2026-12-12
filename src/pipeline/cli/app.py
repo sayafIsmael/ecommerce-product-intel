@@ -3,9 +3,12 @@ import importlib.util
 import json
 import os
 import platform
+import re
 import shutil
 import sqlite3
 import sys
+import time
+from decimal import Decimal
 from pathlib import Path
 from typing import Annotated
 
@@ -16,6 +19,8 @@ from rich.table import Table
 
 from pipeline.contracts.ports import Stage
 from pipeline.contracts.templates import MappingSpec, TemplateSpec, check_mapping
+from pipeline.core.discover import candidates as sitemap_candidates
+from pipeline.core.discover import load_folder as load_sitemap_folder
 from pipeline.core.engine import Engine, LockHeld
 from pipeline.core.enrich import enrich_pending
 from pipeline.core.enrich import pending as pending_pages
@@ -554,6 +559,52 @@ def urls_verify(
     write_log(workspace(), f"urls verify dataset={dataset} {counts}")
 
 
+@urls_app.command("discover")
+def urls_discover(
+    sitemaps: Annotated[Path, typer.Option("--sitemaps", help="Folder of downloaded *.xml")],
+    dataset: Dataset = "supplier-01",
+    per_variant: Annotated[int, typer.Option(min=1, max=5)] = 3,
+    min_confidence: Annotated[float, typer.Option(min=0, max=1)] = 0.6,
+    min_coverage: Annotated[float, typer.Option(min=0.3, max=1)] = 0.7,
+    size_in_slug: Annotated[
+        bool, typer.Option(help="Require the size in the page address (verify checks it anyway)")
+    ] = True,
+) -> None:
+    """Propose Bangladeshi shop pages for variants that have no BDT price yet.
+
+    Candidates still need `urls verify`; nothing is trusted because a slug looks right.
+    """
+    engine = open_engine()
+    dataset_id = require_dataset(engine, dataset)
+    index = load_sitemap_folder(sitemaps)
+    rows = engine.conn.execute(
+        "SELECT v.id, v.size, p.brand, p.name, COALESCE(MAX(o.confidence), 0) AS conf "
+        "FROM variants v JOIN products p ON p.id = v.product_id "
+        "LEFT JOIN observations o ON o.variant_id = v.id WHERE p.dataset_id = ? "
+        "AND NOT EXISTS (SELECT 1 FROM page_facts f WHERE f.variant_id = v.id "
+        "AND f.field = 'currency' AND f.value = 'BDT') GROUP BY v.id",
+        (dataset_id,),
+    ).fetchall()
+    added = 0
+    with transaction(engine.conn):
+        for row in rows:
+            if float(row["conf"]) < min_confidence:
+                continue
+            for url in sitemap_candidates(
+                index,
+                brand=str(row["brand"]),
+                name=str(row["name"]),
+                size=str(row["size"]),
+                limit=per_variant,
+                minimum=min_coverage,
+                require_size=size_in_slug,
+            ):
+                add_candidate(engine.conn, variant_id=int(row["id"]), url=url, source="sitemap")
+                added += 1
+    console.print(f"{len(index)} product pages indexed; {added} candidate(s) proposed.")
+    write_log(workspace(), f"urls discover dataset={dataset} proposed={added}")
+
+
 @urls_app.command("list")
 def urls_list(
     dataset: Dataset = "supplier-01",
@@ -685,7 +736,7 @@ def enrich_run(
     delay: Annotated[float, typer.Option(help="Seconds between fetches per site", min=0)] = 2.0,
     include_suggested: Annotated[
         bool, typer.Option(help="Also read pages the verifier left in review")
-    ] = False,
+    ] = True,
     dry_run: DryRun = False,
 ) -> None:
     """Read price, photos and codes from product pages. Resumable: done pages are skipped."""
@@ -706,6 +757,38 @@ def enrich_run(
     )
     console.print(f"done={counts['done']} blocked={counts['blocked']} failed={counts['failed']}")
     write_log(workspace(), f"enrich run dataset={dataset} {counts}")
+
+
+@enrich_app.command("price")
+def enrich_price(
+    variant: Annotated[int, typer.Option("--variant")],
+    url: Annotated[str, typer.Option("--url", help="Listing where the price was seen")],
+    amount: Annotated[str, typer.Option("--amount")],
+    currency: Annotated[str, typer.Option("--currency")] = "BDT",
+    note: Annotated[str, typer.Option()] = "",
+    dataset: Dataset = "supplier-01",
+) -> None:
+    """Record a price read from a search result or listing that could not be fetched."""
+    if not re.fullmatch(r"\d+(?:\.\d{1,2})?", amount) or float(amount) <= 0:
+        raise typer.BadParameter("amount must be a positive plain number")
+    engine = open_engine()
+    dataset_id = require_dataset(engine, dataset)
+    row = engine.conn.execute(
+        "SELECT p.dataset_id FROM variants v JOIN products p ON p.id = v.product_id WHERE v.id = ?",
+        (variant,),
+    ).fetchone()
+    if row is None or int(row[0]) != dataset_id:
+        console.print("Unknown variant for this dataset.")
+        raise typer.Exit(1)
+    with transaction(engine.conn):
+        engine.conn.execute(
+            "INSERT OR REPLACE INTO manual_prices(variant_id, url, amount, currency, note, "
+            "created_at) VALUES (?,?,?,?,?,?)",
+            (variant, url, amount, currency.upper(), note, time.time()),
+        )
+    console.print(
+        f"variant {variant}: {amount} {currency.upper()} recorded from {url}", markup=False
+    )
 
 
 @enrich_app.command("images")
@@ -739,7 +822,11 @@ def enrich_export(
     ] = "cost",
     include_suggested: Annotated[
         bool, typer.Option(help="Also use pages the verifier left in review")
-    ] = False,
+    ] = True,
+    fx_file: Annotated[Path, typer.Option("--fx")] = Path("config/fx_rates.yaml"),
+    estimate_foreign: Annotated[
+        bool, typer.Option(help="Convert foreign page prices to an estimated BDT price")
+    ] = True,
     sample: Annotated[int, typer.Option(min=0, help="Also write a sample of N products")] = 0,
     force: Annotated[bool, typer.Option(help="Overwrite earlier files")] = False,
 ) -> None:
@@ -755,9 +842,13 @@ def enrich_export(
         raise typer.Exit(1)
     engine = open_engine(readonly=True)
     dataset_id = require_dataset(engine, dataset)
+    fx_data = _load_yaml(fx_file) if estimate_foreign else {}
+    rates = {str(k): Decimal(str(v)) for k, v in dict(fx_data.get("rates", {})).items()}  # type: ignore[call-overload]
     policy = Policy(
         photo_price_as=photo_price_as,  # type: ignore[arg-type]
         statuses=("verified", "review") if include_suggested else ("verified",),
+        fx=rates,
+        uplift=Decimal(str(fx_data.get("import_uplift", "1.15"))),
     )
     items = gather(engine.conn, dataset_id, policy)
     built = build_rows(items, spec, maps, policy)

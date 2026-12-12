@@ -1,0 +1,22 @@
+# Taka per one unit of foreign currency. Used only to ESTIMATE a Bangladeshi price when no
+# Bangladeshi page quotes one. Estimate = foreign price x rate x import_uplift, rounded to 5 BDT.
+as_of: "2026-12-10"
+source: "Bangladesh Bank daily sheet 10/12/2026 (ask rates): https://www.bb.org.bd/econdata/exchange_rate/exchange_rate_10_12_2026.pdf"
+rates:
+  USD: 124.75
+  GBP: 162.85
+  EUR: 135.85
+  CAD: 87.29
+  AUD: 82.38
+  SGD: 96.59
+  # Not on the sheet: derived from the USD rate and the currency's dollar peg.
+  AED: 33.97   # 3.6725 per USD
+  SAR: 33.27   # 3.75 per USD
+  BHD: 331.8   # 0.376 per USD
+  QAR: 34.27   # 3.64 per USD
+  # Floating, not on the sheet: about 4.06 MYR per USD (Trading Economics, 2026-10-30). Approximate.
+  MYR: 30.73
+# Foreign shop prices already carry the shop's own sales tax. 1.15 stands for Bangladesh's 15% VAT
+# and matches the three variants where both a Gulf/Malaysian price and a Bangladeshi page price
+# exist (BDT price / converted price: 1.15, 0.85, 1.18; median 1.15). It is an estimate, not a quote.
+import_uplift: 1.15

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.1 (Phase 02 addendum)
+- Owner confirmed photo rights and asked for estimated Bangladeshi prices. `price` order: BDT page price
+  (verified, then suggested, then manual search price) -> foreign page price x `config/fx_rates.yaml`
+  rate x 1.15 import uplift (Bangladesh 15% VAT) rounded to 5 BDT, flagged `estimated_from_foreign_price`
+  -> supplier photo price as last resort, flagged `supplier_photo`. Report column `price_kind`.
+- `urls discover` proposes pages from shop sitemaps (85k pages indexed); `enrich price` records a
+  price found by search (migration 006). Suggested pages are now used by default.
+- Result: 241 import-ready rows of 477 (202 with images); about 59 unreadable and about 177 with no
+  price source stay held back.
+
 ## 0.2.0 (Phase 02, built; quality gate open)
 - Owner template `type1` (40 columns, name and price required) described as `config/templates/type1.template.yaml`;
   approved mapping `config/mappings/type1.mapping.yaml`. Commands: `template inspect|register`,

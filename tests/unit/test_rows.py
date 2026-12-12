@@ -88,7 +88,7 @@ def test_foreign_currency_is_never_used_as_price_and_row_is_held_back() -> None:
 def test_photo_price_as_retail_is_opt_in() -> None:
     template, mapping = load()
     data = [item(1, photo_prices=[Decimal("2430")])]
-    (held,) = build_rows(data, template, mapping, Policy())
+    (held,) = build_rows(data, template, mapping, Policy(photo_fallback=False))
     (sold,) = build_rows(data, template, mapping, Policy(photo_price_as="retail"))
     assert not held.ready and held.values["cost_price"] == "2430"
     assert sold.ready and sold.values["price"] == "2430" and sold.values["cost_price"] == ""
@@ -186,3 +186,52 @@ def test_a_verified_page_confirms_a_low_confidence_photo_reading() -> None:
         [item(1, confidence=0.4, pages=[page("650", "BDT")])], template, mapping, Policy()
     )
     assert row.ready
+
+
+FX = {"AED": Decimal("33.97"), "GBP": Decimal("162.85")}
+
+
+def test_foreign_price_becomes_a_flagged_estimate_only_when_no_bdt_price_exists() -> None:
+    template, mapping = load()
+    policy = Policy(fx=FX, uplift=Decimal("1.15"))
+    (est,) = build_rows([item(1, pages=[page("30", "AED")])], template, mapping, policy)
+    assert est.ready and est.values["price"] == "1170"  # 30 x 33.97 x 1.15 = 1171.9 -> 1170
+    assert est.report["price_kind"] == "estimated_from_foreign_price"
+    assert "price_is_an_estimate" in est.report["notes"]
+    (real,) = build_rows(
+        [item(1, pages=[page("30", "AED"), page("999", "BDT")])], template, mapping, policy
+    )
+    assert real.values["price"] == "999" and real.report["price_kind"] == "page_bdt"
+
+
+def test_unknown_currency_is_never_guessed() -> None:
+    template, mapping = load()
+    policy = Policy(fx=FX)
+    (row,) = build_rows([item(1, pages=[page("30", "XYZ")])], template, mapping, policy)
+    assert not row.ready and row.values["price"] == ""
+
+
+def test_photo_price_is_the_last_resort_and_flagged() -> None:
+    template, mapping = load()
+    (row,) = build_rows([item(1, photo_prices=[Decimal("2430")])], template, mapping, Policy(fx=FX))
+    assert row.ready and row.values["price"] == "2430" and row.values["cost_price"] == ""
+    assert row.report["price_kind"] == "supplier_photo"
+    assert "price_is_the_photo_price" in row.report["notes"]
+    (off,) = build_rows(
+        [item(1, photo_prices=[Decimal("2430")])], template, mapping, Policy(photo_fallback=False)
+    )
+    assert not off.ready
+
+
+def test_two_pages_quoting_the_same_price_do_not_break_the_export() -> None:
+    template, mapping = load()
+    pages = [
+        page("650", "BDT"),
+        PageData(2, "https://other.test/p", "verified", {"price": ["650"], "currency": ["BDT"]}),
+    ]
+    (row,) = build_rows([item(1, pages=pages)], template, mapping, Policy())
+    assert (
+        row.ready
+        and row.values["price"] == "650"
+        and "price_sources_differ" not in row.report["notes"]
+    )
