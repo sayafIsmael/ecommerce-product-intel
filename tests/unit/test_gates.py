@@ -34,7 +34,7 @@ def test_private_files_are_caught() -> None:
 
 
 def test_unbuilt_commands_exit_2_and_name_their_phase() -> None:
-    for args in (["template", "inspect", "t.csv"], ["validate"]):
+    for args in (["validate"],):
         result = CliRunner().invoke(app, args)
         assert result.exit_code == 2 and "Phase" in result.output
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0 (Phase 02, built; quality gate open)
+- Owner template `type1` (40 columns, name and price required) described as `config/templates/type1.template.yaml`;
+  approved mapping `config/mappings/type1.mapping.yaml`. Commands: `template inspect|register`,
+  `enrich run|images|export`. Migrations 004 (page_facts, enrichment_fetches) and 005 (image_checks).
+- Price, photo links, GTIN read from verified product pages only (JSON-LD, meta tags); Bangladeshi (BDT)
+  page price fills `price`; supplier photo price goes to `cost_price` (`--photo-price-as` to change);
+  other currencies never copied. Photo links must answer as images; Arogga's logo overlay is removed.
+- Export writes `enriched_products.csv` (import-ready), `enriched_products_held_back.csv`,
+  `enrichment_report.csv`, optional sample. Rows are validated against the template first.
+- Result (2026-12-12): 58 ready from verified pages, 100 with suggested pages, 419 rows lack a Bangladeshi price.
+
 ## 0.1.0 (Phase 01, in progress)
 - Ingest with exact and near-duplicate detection; RapidOCR and zxing-cpp stages; agent packets
   and all-or-nothing `submit`; regions, products, variants, prices; review queue.

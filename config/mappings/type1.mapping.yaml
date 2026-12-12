@@ -1,0 +1,242 @@
+# Mapping for the owner template `type1` (BajuTech-style product import). Contract: MappingSpec.
+# Every column is approved. Decisions taken on the owner's behalf are listed in docs/PHASE02.md;
+# change a line here and re-run `pipeline enrich export` to apply it, no research is repeated.
+#  - Blank constants are deliberate: no source exists, so nothing is invented
+#    (description, categories, collections, facet:Material, seo_*, stock_*, sku, country_of_origin).
+#  - price = Bangladeshi page price (BDT) only. A supplier photo price goes to cost_price unless
+#    `--photo-price-as retail` is given. Prices in other currencies are never copied into price.
+schema_version: '1'
+template_id: type1
+template_version: 1
+version: 1
+columns:
+- index: 0
+  column: schema_version
+  status: approved
+  constant: '1'
+  missing: blank
+- index: 1
+  column: operation
+  status: approved
+  field: row.operation
+  sources:
+  - rule
+  missing: block_row
+- index: 2
+  column: product_id
+  status: approved
+  constant: ''
+  missing: blank
+- index: 3
+  column: variant_id
+  status: approved
+  constant: ''
+  missing: blank
+- index: 4
+  column: handle
+  status: approved
+  field: product.handle
+  sources:
+  - photo
+  missing: block_row
+- index: 5
+  column: name
+  status: approved
+  field: product.name
+  sources:
+  - photo
+  transforms:
+  - trim
+  missing: block_row
+- index: 6
+  column: description
+  status: approved
+  constant: ''
+  missing: blank
+- index: 7
+  column: inbox_chat_line
+  status: approved
+  constant: ''
+  missing: blank
+- index: 8
+  column: status
+  status: approved
+  constant: draft
+  missing: blank
+- index: 9
+  column: unit
+  status: approved
+  constant: piece
+  missing: blank
+- index: 10
+  column: min_order_quantity
+  status: approved
+  constant: ''
+  missing: blank
+- index: 11
+  column: handling_days
+  status: approved
+  constant: ''
+  missing: blank
+- index: 12
+  column: country_of_origin
+  status: approved
+  constant: ''
+  missing: blank
+- index: 13
+  column: vendor
+  status: approved
+  constant: ''
+  missing: blank
+- index: 14
+  column: brand
+  status: approved
+  field: product.brand
+  sources:
+  - photo
+  transforms:
+  - trim
+  missing: review
+- index: 15
+  column: categories
+  status: approved
+  constant: ''
+  missing: blank
+- index: 16
+  column: collections
+  status: approved
+  constant: ''
+  missing: blank
+- index: 17
+  column: facet:Material
+  status: approved
+  constant: ''
+  missing: blank
+- index: 18
+  column: seo_title
+  status: approved
+  constant: ''
+  missing: blank
+- index: 19
+  column: seo_description
+  status: approved
+  constant: ''
+  missing: blank
+- index: 20
+  column: image_urls
+  status: approved
+  field: product.images
+  sources:
+  - verified_page
+  missing: review
+- index: 21
+  column: image_files
+  status: approved
+  constant: ''
+  missing: blank
+- index: 22
+  column: images_mode
+  status: approved
+  constant: append
+  missing: blank
+- index: 23
+  column: variant_image
+  status: approved
+  field: variant.image
+  sources:
+  - verified_page
+  missing: blank
+- index: 24
+  column: option1_name
+  status: approved
+  field: variant.option1_name
+  sources:
+  - photo
+  missing: blank
+- index: 25
+  column: option1_value
+  status: approved
+  field: variant.option1_value
+  sources:
+  - photo
+  missing: blank
+- index: 26
+  column: option2_name
+  status: approved
+  constant: ''
+  missing: blank
+- index: 27
+  column: option2_value
+  status: approved
+  constant: ''
+  missing: blank
+- index: 28
+  column: option3_name
+  status: approved
+  constant: ''
+  missing: blank
+- index: 29
+  column: option3_value
+  status: approved
+  constant: ''
+  missing: blank
+- index: 30
+  column: sku
+  status: approved
+  constant: ''
+  missing: blank
+- index: 31
+  column: barcode
+  status: approved
+  field: variant.barcode
+  sources:
+  - barcode_scan
+  - verified_page
+  missing: blank
+- index: 32
+  column: price
+  status: approved
+  field: variant.price
+  sources:
+  - verified_page
+  - photo_price
+  missing: block_row
+- index: 33
+  column: sale_price
+  status: approved
+  constant: ''
+  missing: blank
+- index: 34
+  column: cost_price
+  status: approved
+  field: variant.cost_price
+  sources:
+  - photo_price
+  missing: blank
+- index: 35
+  column: variant_status
+  status: approved
+  field: variant.status
+  sources:
+  - rule
+  missing: blank
+- index: 36
+  column: stock_quantity
+  status: approved
+  constant: ''
+  missing: blank
+- index: 37
+  column: stock_adjust
+  status: approved
+  constant: ''
+  missing: blank
+- index: 38
+  column: track_inventory
+  status: approved
+  constant: ''
+  missing: blank
+- index: 39
+  column: allow_backorder
+  status: approved
+  constant: ''
+  missing: blank

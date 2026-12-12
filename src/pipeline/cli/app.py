@@ -1,3 +1,4 @@
+import hashlib
 import importlib.util
 import json
 import os
@@ -9,14 +10,30 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
+import yaml
 from rich.console import Console
 from rich.table import Table
 
 from pipeline.contracts.ports import Stage
+from pipeline.contracts.templates import MappingSpec, TemplateSpec, check_mapping
 from pipeline.core.engine import Engine, LockHeld
+from pipeline.core.enrich import enrich_pending
+from pipeline.core.enrich import pending as pending_pages
+from pipeline.core.images import check_images, make_probe
+from pipeline.core.images import unchecked as unchecked_images
 from pipeline.core.packets import build_packets
 from pipeline.core.packets import submit as submit_packet
+from pipeline.core.rows import (
+    FIELDS,
+    Policy,
+    build_rows,
+    check_rows,
+    gather,
+    write_csv,
+    write_report,
+)
 from pipeline.core.runner import run as run_jobs
+from pipeline.core.template import inspect_template
 from pipeline.core.urls import add_candidate, pending_candidates, verify_pending
 from pipeline.core.web import UrllibFetcher
 from pipeline.stages import registry, runnable
@@ -37,8 +54,10 @@ from pipeline.storage.workspace import append_log as write_log
 app = typer.Typer(no_args_is_help=True, add_completion=False, help="Product Intelligence Pipeline")
 template_app = typer.Typer(no_args_is_help=True, help="CSV templates (Phase 02)")
 urls_app = typer.Typer(no_args_is_help=True, help="Product detail URL candidates")
+enrich_app = typer.Typer(no_args_is_help=True, help="Page facts and template export (Phase 02)")
 app.add_typer(template_app, name="template")
 app.add_typer(urls_app, name="urls")
+app.add_typer(enrich_app, name="enrich")
 console = Console()
 
 WORKSPACE_DIRS = (
@@ -595,8 +614,181 @@ def _planned(target: typer.Typer, name: str, phase: str) -> None:
 
 for _name, _phase in (("validate", "04"),):
     _planned(app, _name, _phase)
-_planned(template_app, "inspect", "02")
-_planned(template_app, "register", "02")
+
+
+def _load_yaml(path: Path) -> dict[str, object]:
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise typer.BadParameter(f"{path} is not a YAML mapping")
+    return data
+
+
+@template_app.command("inspect")
+def template_inspect(
+    blank: Annotated[Path, typer.Option("--blank", help="Blank template CSV")],
+    dictionary: Annotated[Path, typer.Option("--dictionary", help="Field dictionary CSV")],
+    template_id: Annotated[str, typer.Option("--id")] = "type1",
+    version: Annotated[int, typer.Option(min=1)] = 1,
+    out: Annotated[Path | None, typer.Option("--out")] = None,
+) -> None:
+    """Describe a template (headers, order, dialect, required columns) as a versioned spec."""
+    spec = inspect_template(blank, dictionary, template_id=template_id, version=version)
+    destination = out or Path("config") / "templates" / f"{template_id}.template.yaml"
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(
+        yaml.safe_dump(spec.model_dump(mode="json"), sort_keys=False, allow_unicode=True),
+        encoding="utf-8",
+    )
+    required = ", ".join(c.name for c in spec.columns if c.required)
+    console.print(f"{destination}: {len(spec.columns)} columns; required to create: {required}")
+
+
+@template_app.command("register")
+def template_register(
+    template: Annotated[Path, typer.Option("--template")],
+    mapping: Annotated[Path, typer.Option("--mapping")],
+) -> None:
+    """Accept a mapping only if every column is approved and every field is implemented."""
+    spec = TemplateSpec.model_validate(_load_yaml(template))
+    maps = MappingSpec.model_validate(_load_yaml(mapping))
+    problems = check_mapping(spec, maps)
+    problems += [
+        f"{c.column}: unknown field {c.field}"
+        for c in maps.columns
+        if c.field and c.field not in FIELDS
+    ]
+    if problems:
+        for problem in problems:
+            console.print(problem, markup=False)
+        raise typer.Exit(1)
+    folder = workspace() / "state" / "registered"
+    folder.mkdir(parents=True, exist_ok=True)
+    record = {
+        "template": str(template),
+        "template_sha256": hashlib.sha256(template.read_bytes()).hexdigest(),
+        "mapping": str(mapping),
+        "mapping_sha256": hashlib.sha256(mapping.read_bytes()).hexdigest(),
+        "template_version": spec.version,
+        "mapping_version": maps.version,
+    }
+    (folder / f"{spec.template_id}.json").write_text(json.dumps(record, indent=2), encoding="utf-8")
+    write_log(
+        workspace(), f"template register {spec.template_id} v{spec.version} mapping v{maps.version}"
+    )
+    console.print(f"registered {spec.template_id} v{spec.version} with mapping v{maps.version}")
+
+
+@enrich_app.command("run")
+def enrich_run(
+    dataset: Dataset = "supplier-01",
+    limit: Annotated[int, typer.Option(min=1)] = 20,
+    delay: Annotated[float, typer.Option(help="Seconds between fetches per site", min=0)] = 2.0,
+    include_suggested: Annotated[
+        bool, typer.Option(help="Also read pages the verifier left in review")
+    ] = False,
+    dry_run: DryRun = False,
+) -> None:
+    """Read price, photos and codes from product pages. Resumable: done pages are skipped."""
+    engine = open_engine(readonly=dry_run)
+    dataset_id = require_dataset(engine, dataset)
+    statuses = ("verified", "review") if include_suggested else ("verified",)
+    if dry_run:
+        rows = pending_pages(engine.conn, dataset_id, statuses=statuses, limit=limit)
+        console.print(f"Dry run: {len(rows)} page(s) ready. Nothing fetched or written.")
+        return
+    counts = enrich_pending(
+        engine.conn,
+        UrllibFetcher(min_interval=delay),
+        dataset_id,
+        statuses=statuses,
+        limit=limit,
+        on_result=lambda url, text: console.print(f"{text} {url}", markup=False),
+    )
+    console.print(f"done={counts['done']} blocked={counts['blocked']} failed={counts['failed']}")
+    write_log(workspace(), f"enrich run dataset={dataset} {counts}")
+
+
+@enrich_app.command("images")
+def enrich_images(
+    limit: Annotated[int, typer.Option(min=1)] = 100,
+    delay: Annotated[float, typer.Option(min=0)] = 0.5,
+    dry_run: DryRun = False,
+) -> None:
+    """Ask each photo link for one byte and keep only those that answer as images."""
+    engine = open_engine(readonly=dry_run)
+    if dry_run:
+        console.print(f"Dry run: {len(unchecked_images(engine.conn, limit))} link(s) to check.")
+        return
+    counts = check_images(engine.conn, make_probe(delay=delay), limit=limit)
+    console.print(f"ok={counts['ok']} bad={counts['bad']}")
+    write_log(workspace(), f"enrich images {counts}")
+
+
+@enrich_app.command("export")
+def enrich_export(
+    dataset: Dataset = "supplier-01",
+    template: Annotated[Path, typer.Option("--template")] = Path(
+        "config/templates/type1.template.yaml"
+    ),
+    mapping: Annotated[Path, typer.Option("--mapping")] = Path(
+        "config/mappings/type1.mapping.yaml"
+    ),
+    out_dir: Annotated[Path | None, typer.Option("--out-dir")] = None,
+    photo_price_as: Annotated[
+        str, typer.Option(help="What a supplier-photo price means: cost, retail or ignore")
+    ] = "cost",
+    include_suggested: Annotated[
+        bool, typer.Option(help="Also use pages the verifier left in review")
+    ] = False,
+    sample: Annotated[int, typer.Option(min=0, help="Also write a sample of N products")] = 0,
+    force: Annotated[bool, typer.Option(help="Overwrite earlier files")] = False,
+) -> None:
+    """Write enriched_products.csv (import-ready rows), the held-back rows, and a report."""
+    if photo_price_as not in ("cost", "retail", "ignore"):
+        raise typer.BadParameter("photo-price-as must be cost, retail or ignore")
+    spec = TemplateSpec.model_validate(_load_yaml(template))
+    maps = MappingSpec.model_validate(_load_yaml(mapping))
+    problems = check_mapping(spec, maps)
+    if problems:
+        for problem in problems:
+            console.print(problem, markup=False)
+        raise typer.Exit(1)
+    engine = open_engine(readonly=True)
+    dataset_id = require_dataset(engine, dataset)
+    policy = Policy(
+        photo_price_as=photo_price_as,  # type: ignore[arg-type]
+        statuses=("verified", "review") if include_suggested else ("verified",),
+    )
+    items = gather(engine.conn, dataset_id, policy)
+    built = build_rows(items, spec, maps, policy)
+    issues = check_rows(spec, built)
+    if issues:
+        for issue in issues[:30]:
+            console.print(issue, markup=False)
+        console.print(f"{len(issues)} problem(s): nothing written.")
+        raise typer.Exit(1)
+    folder = out_dir or (workspace() / "exports")
+    targets = [
+        folder / name
+        for name in (
+            "enriched_products.csv",
+            "enriched_products_held_back.csv",
+            "enrichment_report.csv",
+        )
+    ]
+    if not force and any(t.exists() for t in targets):
+        console.print("An earlier export exists; use --force to overwrite.")
+        raise typer.Exit(1)
+    ready = [b for b in built if b.ready]
+    held = [b for b in built if not b.ready]
+    write_csv(spec, ready, targets[0])
+    write_csv(spec, held, targets[1])
+    write_report(built, {i.variant_id: i.original_paths for i in items}, targets[2])
+    if sample:
+        step = max(1, len(ready) // sample)
+        write_csv(spec, ready[::step][:sample], folder / "enriched_sample.csv")
+    with_images = sum(1 for b in ready if b.values.get("image_urls"))
+    console.print(f"ready={len(ready)} held_back={len(held)} with_images={with_images} -> {folder}")
 
 
 def main() -> None:

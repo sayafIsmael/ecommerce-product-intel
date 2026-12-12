@@ -1,0 +1,43 @@
+# Phase 02 Template-driven enrichment. Stops at the Phase 02 quality gate.
+tasks:
+  - id: T02-01
+    title: inspect the owner template into a versioned TemplateSpec
+    status: done
+    depends_on: [T01-07]
+    acceptance:
+      - tests/unit/test_template.py::test_headers_order_dialect_required_and_limits_come_from_the_files
+      - "config/templates/type1.template.yaml lists 40 columns in file order; name and price are required"
+    docs: [docs/DATA_CONTRACTS.md, docs/PHASE02.md]
+  - id: T02-02
+    title: versioned field mapping with sources, transforms and missing-value policies
+    status: done
+    depends_on: [T02-01]
+    acceptance:
+      - tests/unit/test_rows.py::test_registered_mapping_is_complete_and_uses_known_fields
+      - "pipeline template register refuses unknown fields and unapproved columns"
+    docs: [docs/PHASE02.md]
+  - id: T02-03
+    title: read price, photos and codes from verified product pages (resumable, provenance kept)
+    status: done
+    depends_on: [T02-02]
+    acceptance:
+      - tests/unit/test_facts.py
+      - tests/integration/test_enrich.py::test_facts_are_read_once_only_from_verified_pages_and_resume_skips_done
+      - "migration 004 page_facts and enrichment_fetches; photo prices stay in price_observations"
+    docs: [docs/ARCHITECTURE.md, docs/PHASE02.md]
+  - id: T02-04
+    title: build rows, validate them against the template and export enriched_products.csv
+    status: done
+    depends_on: [T02-03]
+    acceptance:
+      - tests/unit/test_rows.py
+      - tests/integration/test_enrich.py
+      - "export writes ready rows, held-back rows and a per-variant report; check_rows must pass"
+    docs: [docs/PHASE02.md, docs/QUALITY_GATES.md]
+  - id: T02-05
+    title: owner review of the sample and the price policy (quality gate)
+    status: blocked
+    depends_on: [T02-04]
+    acceptance:
+      - "owner confirms photo-price meaning, categories and whether suggested pages may supply prices and photos"
+    docs: [docs/PHASE02.md]

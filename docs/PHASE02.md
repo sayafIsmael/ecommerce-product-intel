@@ -1,0 +1,62 @@
+# Phase 02: template-driven enrichment
+
+Input: Phase 01 results (identities, photo prices, verified product pages) and the owner template
+`workspace/templates/type1` (`products-blank-en.csv`, `products-dictionary-en.csv`).
+Output: `enriched_products.csv` in exactly the template's 40 columns, plus two companion files.
+Stops at the quality gate below. No image recognition and no URL research is repeated.
+
+## Flow
+```
+uv run pipeline template inspect --blank workspace/templates/type1/products-blank-en.csv \
+    --dictionary workspace/templates/type1/products-dictionary-en.csv --id type1
+uv run pipeline template register --template config/templates/type1.template.yaml \
+    --mapping config/mappings/type1.mapping.yaml
+uv run pipeline enrich run [--include-suggested] --limit 200     # read price/photos; resumable
+uv run pipeline enrich images --limit 500                         # keep photo links that answer
+uv run pipeline enrich export --force --sample 25                 # writes the three files
+```
+`enrich export` validates every row (`check_rows`) and writes nothing if any problem is found.
+A template change needs only `template inspect`, an edited mapping and `enrich export`.
+
+## Files
+| File (workspace/exports) | Content |
+|---|---|
+| `enriched_products.csv` | Rows safe to import: `operation=create`, name and a Bangladeshi price present |
+| `enriched_products_held_back.csv` | Same columns, `operation=skip`; not importable yet |
+| `enrichment_report.csv` | Every variant: reasons held back, price source, prices seen on pages, photo price, photo count, source page, original photo paths |
+| `enriched_sample.csv` | Evenly spread sample for the owner's spot-check (`--sample N`) |
+
+## Mapping decisions (taken on the owner's behalf; change in `config/mappings/type1.mapping.yaml`)
+| Column | Rule | Missing |
+|---|---|---|
+| `schema_version`, `status`, `unit`, `images_mode`, `variant_status` | `1`, `draft`, `piece`, `append`, `active` | n/a |
+| `operation` | `create` when ready, else `skip` | n/a |
+| `handle` | slug of brand + name; `-<product id>` added on a clash | block row |
+| `name` | brand + product (+ size for a single-variant product), each part only if absent, max 200 | block row |
+| `brand` | photo reading | review |
+| `price` | **Bangladeshi page price in BDT** from a verified page. Other currencies are never copied | block row |
+| `cost_price` | supplier photo price (BDT) unless `--photo-price-as retail\|ignore` | blank |
+| `image_urls`, `variant_image` | photo links from the verified page's structured data, at most 10, only links that answered as an image | review |
+| `barcode` | GTIN from the label scan, else the page's GTIN | blank |
+| `option1_name/value` | only when a product has several ready variants: Size, else Shade, else Variant; values unique | blank |
+| everything else (`description`, `categories`, `collections`, `facet:Material`, `seo_*`, `sku`, stock, `country_of_origin`, ...) | blank: no source exists | blank |
+
+Rows with several variants repeat `handle` and `name`; photos appear once, on the first row.
+
+## Held back, never guessed
+`low_confidence_identity` (photo reading below 0.6 and no verified page), `name_marked_doubtful`,
+`no_bangladeshi_price`. A verified page confirms a low-confidence reading, so those rows are kept.
+
+## Provenance
+Page values are rows in `page_facts` (candidate, field, value, source, URL, extractor version,
+time); photo prices stay in `price_observations`; website prices never enter that table. The report
+names the page behind every price and photo.
+
+## Decisions the owner still has to confirm (gate T02-05)
+1. **Photo price**: cost (default) or retail? `--photo-price-as retail` makes it the selling price.
+2. **Suggested pages** (`url_trust=review`): the product matched but the variant tagline was not on
+   the page. `--include-suggested` lets them supply prices and photos. Default is off.
+3. **Categories**: the store's category names are unknown, so `categories` is blank.
+4. **Third-party photos and prices**: photo links point at other shops' images. Check that you may use
+   them. Arogga's logo overlay is removed from its photo address; other shops' photos are used as served.
+5. **Stock** is blank on purpose: the photos give no quantity.

@@ -1,0 +1,250 @@
+schema_version: '1'
+template_id: type1
+version: 1
+encoding: utf-8
+bom: true
+delimiter: ','
+newline: "\r\n"
+quotechar: '"'
+quoting: all
+columns:
+- index: 0
+  name: schema_version
+  inferred_type: '1'
+  samples: []
+  required: false
+  max_length: null
+- index: 1
+  name: operation
+  inferred_type: upsert | create | update | archive | restore | skip
+  samples: []
+  required: false
+  max_length: null
+- index: 2
+  name: product_id
+  inferred_type: id from export
+  samples: []
+  required: false
+  max_length: null
+- index: 3
+  name: variant_id
+  inferred_type: id from export
+  samples: []
+  required: false
+  max_length: null
+- index: 4
+  name: handle
+  inferred_type: lowercase-with-hyphens
+  samples: []
+  required: false
+  max_length: null
+- index: 5
+  name: name
+  inferred_type: text, up to 200
+  samples: []
+  required: true
+  max_length: 200
+- index: 6
+  name: description
+  inferred_type: plain text or simple HTML, up to 20000
+  samples: []
+  required: false
+  max_length: 20000
+- index: 7
+  name: inbox_chat_line
+  inferred_type: text, up to 2000
+  samples: []
+  required: false
+  max_length: 2000
+- index: 8
+  name: status
+  inferred_type: draft | published
+  samples: []
+  required: false
+  max_length: null
+- index: 9
+  name: unit
+  inferred_type: piece | kg | gram | litre | ml | dozen | pack | box
+  samples: []
+  required: false
+  max_length: null
+- index: 10
+  name: min_order_quantity
+  inferred_type: whole number 1–100000
+  samples: []
+  required: false
+  max_length: null
+- index: 11
+  name: handling_days
+  inferred_type: whole number 0–90
+  samples: []
+  required: false
+  max_length: null
+- index: 12
+  name: country_of_origin
+  inferred_type: country name or 2-letter code, e.g. Bangladesh or BD
+  samples: []
+  required: false
+  max_length: null
+- index: 13
+  name: vendor
+  inferred_type: seller name
+  samples: []
+  required: false
+  max_length: null
+- index: 14
+  name: brand
+  inferred_type: brand name
+  samples: []
+  required: false
+  max_length: null
+- index: 15
+  name: categories
+  inferred_type: Parent > Child | Another
+  samples: []
+  required: false
+  max_length: null
+- index: 16
+  name: collections
+  inferred_type: Name | Another
+  samples: []
+  required: false
+  max_length: null
+- index: 17
+  name: facet:Material
+  inferred_type: Value | Another
+  samples: []
+  required: false
+  max_length: null
+- index: 18
+  name: seo_title
+  inferred_type: text, up to 120
+  samples: []
+  required: false
+  max_length: 120
+- index: 19
+  name: seo_description
+  inferred_type: text, up to 320
+  samples: []
+  required: false
+  max_length: 320
+- index: 20
+  name: image_urls
+  inferred_type: https://…/a.jpg | https://…/b.jpg
+  samples: []
+  required: false
+  max_length: null
+- index: 21
+  name: image_files
+  inferred_type: front.jpg | back.jpg
+  samples: []
+  required: false
+  max_length: null
+- index: 22
+  name: images_mode
+  inferred_type: append | replace
+  samples: []
+  required: false
+  max_length: null
+- index: 23
+  name: variant_image
+  inferred_type: link or file name
+  samples: []
+  required: false
+  max_length: null
+- index: 24
+  name: option1_name
+  inferred_type: e.g. Color
+  samples: []
+  required: false
+  max_length: null
+- index: 25
+  name: option1_value
+  inferred_type: e.g. Red
+  samples: []
+  required: false
+  max_length: null
+- index: 26
+  name: option2_name
+  inferred_type: e.g. Size
+  samples: []
+  required: false
+  max_length: null
+- index: 27
+  name: option2_value
+  inferred_type: e.g. M
+  samples: []
+  required: false
+  max_length: null
+- index: 28
+  name: option3_name
+  inferred_type: text
+  samples: []
+  required: false
+  max_length: null
+- index: 29
+  name: option3_value
+  inferred_type: text
+  samples: []
+  required: false
+  max_length: null
+- index: 30
+  name: sku
+  inferred_type: text
+  samples: []
+  required: false
+  max_length: null
+- index: 31
+  name: barcode
+  inferred_type: text
+  samples: []
+  required: false
+  max_length: null
+- index: 32
+  name: price
+  inferred_type: 1200 or 1200.50
+  samples: []
+  required: true
+  max_length: null
+- index: 33
+  name: sale_price
+  inferred_type: number below price
+  samples: []
+  required: false
+  max_length: null
+- index: 34
+  name: cost_price
+  inferred_type: number
+  samples: []
+  required: false
+  max_length: null
+- index: 35
+  name: variant_status
+  inferred_type: active | disabled | archived
+  samples: []
+  required: false
+  max_length: null
+- index: 36
+  name: stock_quantity
+  inferred_type: whole number
+  samples: []
+  required: false
+  max_length: null
+- index: 37
+  name: stock_adjust
+  inferred_type: +5 or -2
+  samples: []
+  required: false
+  max_length: null
+- index: 38
+  name: track_inventory
+  inferred_type: true | false
+  samples: []
+  required: false
+  max_length: null
+- index: 39
+  name: allow_backorder
+  inferred_type: true | false
+  samples: []
+  required: false
+  max_length: null

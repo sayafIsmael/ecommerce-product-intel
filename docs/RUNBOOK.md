@@ -41,3 +41,6 @@ uv run pipeline urls add --variant ID --url URL ; uv run pipeline urls verify -d
 uv run pipeline review ; uv run pipeline reconcile ; uv run pipeline export -d <name>
 ```
 `packets` reclaims expired leases first. Packet folders are working files under `workspace/`.
+
+## Phase 02 flow
+See [PHASE02.md](PHASE02.md): `template inspect`, `template register`, `enrich run`, `enrich images`, `enrich export`.

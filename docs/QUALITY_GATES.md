@@ -18,7 +18,7 @@ and the Git tree is clean. Hosted CI becomes mandatory once a remote exists.
 | Repeated image becomes one asset with all paths | 01 | passing (tests/integration/test_ingest.py) |
 | Several products per image; one variant across images; conflicting prices both kept | 01 | passing (test_discovery.py) |
 | Wrong size or shade, fabricated, 404, search and category URLs rejected | 01 | passing (test_web.py, test_urls.py) |
-| Missing field follows its policy; template change triggers no recognition or URL jobs; header order | 02, 05 | open |
+| Missing field follows its policy; template change triggers no recognition or URL jobs; header order | 02, 05 | passing (tests/unit/test_rows.py, test_template.py, integration/test_enrich.py); owner sample review open |
 
 ## Pilot before the full run (Phase 01)
 About 25 real images: single, multi-variant, shelf, front and back, price overlay, duplicate,

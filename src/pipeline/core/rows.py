@@ -1,0 +1,505 @@
+"""Build template rows from committed discovery results and page facts.
+
+The mapping file decides which canonical field fills which template column. This module
+supplies the canonical values and never invents one: a value without a source stays blank, and
+a row whose required values are missing is held back with the reason written down.
+"""
+
+import csv
+import json
+import os
+import re
+import sqlite3
+import unicodedata
+from dataclasses import dataclass, field
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
+from typing import Any, Literal
+
+from pipeline.contracts.templates import (
+    ColumnMapping,
+    MappingSpec,
+    MissingPolicy,
+    TemplateSpec,
+    Transform,
+)
+
+PhotoPrice = Literal["cost", "retail", "ignore"]
+VARIANT_ONLY = "variant."
+DOUBTFUL_NAME = re.compile(r"hidden|unreadable|unclear|unknown|illegible|partly|obscured", re.I)
+HANDLE_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+MAX_IMAGES = 10
+
+FIELDS = frozenset(
+    {
+        "row.operation",
+        "product.handle",
+        "product.name",
+        "product.brand",
+        "product.images",
+        "variant.option1_name",
+        "variant.option1_value",
+        "variant.barcode",
+        "variant.price",
+        "variant.cost_price",
+        "variant.status",
+        "variant.image",
+    }
+)
+
+
+@dataclass
+class Policy:
+    photo_price_as: PhotoPrice = "cost"
+    statuses: tuple[str, ...] = ("verified",)
+    min_confidence: float = 0.6
+    currency: str = "BDT"
+    checked_images_only: bool = True
+    """Export a photo link only after `enrich images` saw it answer as an image."""
+
+
+@dataclass
+class PageData:
+    candidate_id: int
+    url: str
+    status: str
+    facts: dict[str, list[str]] = field(default_factory=dict)
+
+
+@dataclass
+class VariantInput:
+    variant_id: int
+    product_id: int
+    brand: str
+    name: str
+    label: str
+    size: str
+    pack: str
+    shade: str
+    gtin: str
+    confidence: float
+    photo_prices: list[Decimal]
+    pages: list[PageData]
+    original_paths: str
+
+
+@dataclass
+class BuiltRow:
+    variant_id: int
+    product_id: int
+    values: dict[str, str]
+    ready: bool
+    reasons: list[str]
+    report: dict[str, Any]
+
+
+def gather(conn: sqlite3.Connection, dataset_id: int, policy: Policy) -> list[VariantInput]:
+    result: list[VariantInput] = []
+    variants = conn.execute(
+        "SELECT v.*, p.brand, p.name FROM variants v JOIN products p ON p.id = v.product_id "
+        "WHERE p.dataset_id = ? ORDER BY p.id, v.id",
+        (dataset_id,),
+    ).fetchall()
+    for variant in variants:
+        vid = int(variant["id"])
+        confidence = conn.execute(
+            "SELECT COALESCE(MAX(confidence), 0) FROM observations WHERE variant_id = ?", (vid,)
+        ).fetchone()[0]
+        photo = conn.execute(
+            "SELECT amount_minor FROM price_observations WHERE variant_id = ? "
+            "AND status = 'accepted' AND currency = ?",
+            (vid, policy.currency),
+        ).fetchall()
+        prices = sorted({Decimal(int(r[0])) / 100 for r in photo})
+        marks = ",".join("?" for _ in policy.statuses)
+        pages: list[PageData] = []
+        for cand in conn.execute(
+            "SELECT id, url, status FROM url_candidates WHERE variant_id = ? "
+            f"AND status IN ({marks}) AND (status = 'verified' OR verdict IN "
+            "('ambiguous_variant', 'wrong_variant', 'wrong_pack')) "
+            "ORDER BY CASE status WHEN 'verified' THEN 0 ELSE 1 END, id",
+            (vid, *policy.statuses),
+        ).fetchall():
+            data = PageData(int(cand["id"]), str(cand["url"]), str(cand["status"]))
+            for fact in conn.execute(
+                "SELECT field, value FROM page_facts WHERE candidate_id = ? "
+                "ORDER BY field, position",
+                (data.candidate_id,),
+            ).fetchall():
+                data.facts.setdefault(str(fact["field"]), []).append(str(fact["value"]))
+            if policy.checked_images_only and data.facts.get("image"):
+                good = {
+                    str(r[0])
+                    for r in conn.execute(
+                        "SELECT url FROM image_checks WHERE http_status IN (200, 206) "
+                        "AND lower(content_type) LIKE 'image/%'"
+                    )
+                }
+                data.facts["image"] = [u for u in data.facts["image"] if u in good]
+            pages.append(data)
+        paths = conn.execute(
+            "SELECT DISTINCT s.original_path FROM observations o "
+            "JOIN regions r ON r.id = o.region_id "
+            "JOIN source_files s ON s.asset_id = r.asset_id WHERE o.variant_id = ? "
+            "ORDER BY s.original_path",
+            (vid,),
+        ).fetchall()
+        result.append(
+            VariantInput(
+                variant_id=vid,
+                product_id=int(variant["product_id"]),
+                brand=str(variant["brand"]),
+                name=str(variant["name"]),
+                label=str(variant["label"]),
+                size=str(variant["size"]),
+                pack=str(variant["pack"]),
+                shade=str(variant["shade"]),
+                gtin=str(variant["gtin"] or ""),
+                confidence=float(confidence or 0),
+                photo_prices=prices,
+                pages=pages,
+                original_paths="; ".join(str(p[0]) for p in paths),
+            )
+        )
+    return result
+
+
+def slug(text: str) -> str:
+    ascii_text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", "-", ascii_text.lower()).strip("-")
+
+
+def compose_name(brand: str, name: str, size: str, *, with_size: bool) -> str:
+    """Brand + product (+ size for a single-variant product), each part added only if missing."""
+    words = brand.split()
+    prefix = words
+    lowered = name.lower()
+    for keep in range(len(words), 0, -1):
+        tail = " ".join(words[len(words) - keep :]).lower()
+        if lowered == tail or lowered.startswith(tail + " "):
+            prefix = words[: len(words) - keep]
+            break
+    if brand and brand.lower() in lowered:
+        prefix = []
+    text = " ".join([*prefix, name]).strip()
+    squashed = re.sub(r"\s+", "", text.lower())
+    if with_size and size and re.sub(r"\s+", "", size.lower()) not in squashed:
+        text = f"{text} {size}"
+    return re.sub(r"\s+", " ", text).strip()[:200]
+
+
+def _money(value: Decimal) -> str:
+    return str(int(value)) if value == value.to_integral() else f"{value:.2f}"
+
+
+def _web_price(
+    pages: list[PageData], currency: str
+) -> tuple[Decimal | None, PageData | None, list[dict[str, str]], list[str]]:
+    """Lowest price among the best-trusted pages that quote the shop currency."""
+    seen: list[dict[str, str]] = []
+    quotes: list[tuple[int, Decimal, PageData]] = []
+    for page in pages:
+        price = (page.facts.get("price") or [""])[0]
+        cur = (page.facts.get("currency") or [""])[0]
+        if not price:
+            continue
+        seen.append({"url": page.url, "price": price, "currency": cur, "trust": page.status})
+        if cur == currency:
+            try:
+                quotes.append((0 if page.status == "verified" else 1, Decimal(price), page))
+            except InvalidOperation:
+                continue
+    if not quotes:
+        return None, None, seen, []
+    best = min(rank for rank, _, _ in quotes)
+    top = sorted((p, page) for rank, p, page in quotes if rank == best)
+    notes = ["price_sources_differ"] if len({p for p, _ in top}) > 1 else []
+    return top[0][0], top[0][1], seen, notes
+
+
+def _images(pages: list[PageData]) -> tuple[list[str], str]:
+    for page in pages:
+        if page.facts.get("image"):
+            return page.facts["image"][:MAX_IMAGES], page.url
+    return [], ""
+
+
+def candidate_values(item: VariantInput, policy: Policy) -> tuple[dict[str, str], dict[str, Any]]:
+    """Per-variant canonical values and the report that explains them."""
+    web, web_page, seen, notes = _web_price(item.pages, policy.currency)
+    photo = item.photo_prices[0] if len(item.photo_prices) == 1 else None
+    if len(item.photo_prices) > 1:
+        notes.append("photo_price_conflict")
+    price: Decimal | None = web
+    price_source = f"page {web_page.url}" if web_page else ""
+    cost: Decimal | None = None
+    if photo is not None and policy.photo_price_as == "cost":
+        cost = photo
+    elif photo is not None and policy.photo_price_as == "retail":
+        price, price_source = photo, "supplier photo price (treated as retail)"
+    images, image_url = _images(item.pages)
+    barcode = item.gtin
+    if not barcode:
+        for page in item.pages:
+            value = (page.facts.get("gtin") or [""])[0]
+            if re.fullmatch(r"\d{8,14}", value):
+                barcode = value
+                break
+    values = {
+        "variant.barcode": barcode,
+        "variant.price": _money(price) if price is not None else "",
+        "variant.cost_price": _money(cost) if cost is not None else "",
+        "variant.status": "active",
+        "variant.image": images[0] if images else "",
+        "product.images": " | ".join(images),
+        "product.brand": item.brand,
+    }
+    report = {
+        "price_source": price_source,
+        "web_prices_seen": seen,
+        "photo_price_bdt": ";".join(_money(p) for p in item.photo_prices),
+        "photo_price_use": policy.photo_price_as if photo is not None else "",
+        "image_count": len(images),
+        "image_page": image_url,
+        "url_trust": item.pages[0].status if item.pages else "none",
+        "source_url": item.pages[0].url if item.pages else "",
+        "notes": notes,
+    }
+    return values, report
+
+
+def _options(group: list[VariantInput]) -> dict[int, tuple[str, str]]:
+    """Option name and a value that is unique inside the product, for every variant."""
+    for name, attr in (("Size", "size"), ("Shade", "shade"), ("Variant", "label")):
+        values = [getattr(v, attr).strip() for v in group]
+        if all(values) and len({x.lower() for x in values}) == len(values):
+            return {v.variant_id: (name, x) for v, x in zip(group, values, strict=True)}
+    return {
+        v.variant_id: (
+            "Variant",
+            f"{(v.label or v.size or v.shade or 'Option').strip()} #{v.variant_id}",
+        )
+        for v in group
+    }
+
+
+def _transform(value: str, steps: tuple[Transform, ...]) -> str:
+    for step in steps:
+        if step is Transform.TRIM:
+            value = value.strip()
+        elif step is Transform.UPPER:
+            value = value.upper()
+        elif step is Transform.LOWER:
+            value = value.lower()
+        elif step is Transform.TITLE:
+            value = value.title()
+        elif step is Transform.DECIMAL_2 and value:
+            value = f"{Decimal(value):.2f}"
+    return value
+
+
+def _guard(value: str) -> str:
+    return "'" + value if value[:1] in ("=", "+", "-", "@", "\t", "\r") else value
+
+
+def build_rows(
+    items: list[VariantInput], template: TemplateSpec, mapping: MappingSpec, policy: Policy
+) -> list[BuiltRow]:
+    by_column = {c.column: c for c in mapping.columns}
+    prepared: dict[int, tuple[dict[str, str], dict[str, Any], list[str]]] = {}
+    for item in items:
+        values, report = candidate_values(item, policy)
+        reasons: list[str] = []
+        page_confirmed = any(page.status == "verified" for page in item.pages)
+        if item.confidence < policy.min_confidence and not page_confirmed:
+            # A verified page already matched the name, brand and size read from the photo.
+            reasons.append("low_confidence_identity")
+        if DOUBTFUL_NAME.search(item.name) or DOUBTFUL_NAME.search(item.brand):
+            reasons.append("name_marked_doubtful")
+        if not values["variant.price"]:
+            reasons.append("no_bangladeshi_price")
+        prepared[item.variant_id] = (values, report, reasons)
+    groups: dict[int, list[VariantInput]] = {}
+    for item in items:
+        if not prepared[item.variant_id][2]:
+            groups.setdefault(item.product_id, []).append(item)
+    handles: dict[int, str] = {}
+    taken: set[str] = set()
+    for item in items:
+        if item.product_id not in handles:
+            base = slug(compose_name(item.brand, item.name, "", with_size=False)) or "product"
+            handle = base if base not in taken else f"{base}-{item.product_id}"
+            handles[item.product_id] = handle
+            taken.add(handle)
+    options = {k: _options(g) for k, g in groups.items() if len(g) > 1}
+    first_of = {k: g[0].variant_id for k, g in groups.items()}
+    rows: list[BuiltRow] = []
+    for item in items:
+        values, report, reasons = prepared[item.variant_id]
+        ready_group = groups.get(item.product_id, [])
+        multi = len(ready_group) > 1 and not reasons
+        canonical = dict(values)
+        canonical["product.handle"] = handles[item.product_id]
+        canonical["product.name"] = compose_name(
+            item.brand, item.name, item.size, with_size=not multi
+        )
+        if multi:
+            name, value = options[item.product_id][item.variant_id]
+            canonical["variant.option1_name"], canonical["variant.option1_value"] = name, value
+            if first_of[item.product_id] != item.variant_id:
+                canonical["product.images"] = ""
+            else:
+                merged: list[str] = []
+                for member in ready_group:
+                    merged += [
+                        u
+                        for u in prepared[member.variant_id][0]["product.images"].split(" | ")
+                        if u
+                    ]
+                canonical["product.images"] = " | ".join(dict.fromkeys(merged))
+                canonical["product.images"] = " | ".join(
+                    canonical["product.images"].split(" | ")[:MAX_IMAGES]
+                )
+        row: dict[str, str] = {}
+        reasons = list(reasons)
+        for column in template.columns:
+            spec: ColumnMapping | None = by_column.get(column.name)
+            if spec is None:
+                row[column.name] = ""
+                continue
+            value = spec.constant if spec.constant is not None else ""
+            computed = spec.field == "row.operation"
+            if spec.field is not None and not computed:
+                value = canonical.get(spec.field, "")
+            value = _transform(value, spec.transforms) or (spec.default or "")
+            if (
+                not value
+                and spec.missing is MissingPolicy.BLOCK_ROW
+                and spec.field
+                and not computed
+            ):
+                reasons.append(f"missing:{column.name}")
+            if not value and spec.missing is MissingPolicy.REVIEW and spec.field and not computed:
+                report.setdefault("notes", []).append(f"review:{column.name}")
+            row[column.name] = value
+        ready = not reasons
+        for column in template.columns:
+            spec = by_column.get(column.name)
+            if spec is not None and spec.field == "row.operation":
+                row[column.name] = "create" if ready else "skip"
+            elif column.name in ("name", "handle", "brand", "option1_value") and row[column.name]:
+                row[column.name] = _guard(row[column.name])
+        rows.append(
+            BuiltRow(item.variant_id, item.product_id, row, ready, sorted(set(reasons)), report)
+        )
+    return rows
+
+
+def check_rows(template: TemplateSpec, rows: list[BuiltRow]) -> list[str]:
+    """Problems an importer would hit. Empty means the file is safe to import."""
+    problems: list[str] = []
+    handle_owner: dict[str, int] = {}
+    option_seen: set[tuple[str, str]] = set()
+    for built in rows:
+        row, tag = built.values, f"variant {built.variant_id}"
+        if list(row) != [c.name for c in template.columns]:
+            problems.append(f"{tag}: columns differ from the template")
+            continue
+        if row.get("operation") != "create":
+            continue
+        for column in template.columns:
+            value = row[column.name]
+            if column.required and not value:
+                problems.append(f"{tag}: required {column.name} is empty")
+            if column.max_length and len(value) > column.max_length:
+                problems.append(f"{tag}: {column.name} is longer than {column.max_length}")
+        handle = row.get("handle", "")
+        if not HANDLE_RE.match(handle):
+            problems.append(f"{tag}: handle {handle!r} is not lowercase-with-hyphens")
+        if handle_owner.setdefault(handle, built.product_id) != built.product_id:
+            problems.append(f"{tag}: handle {handle!r} belongs to two products")
+        for number in ("price", "cost_price", "sale_price"):
+            if row.get(number) and not re.fullmatch(r"\d+(?:\.\d{2})?", row[number]):
+                problems.append(f"{tag}: {number} {row[number]!r} is not a plain number")
+        urls = [u for u in row.get("image_urls", "").split(" | ") if u]
+        if len(urls) > MAX_IMAGES or any(not u.startswith("https://") for u in urls):
+            problems.append(f"{tag}: image_urls must be at most 10 https links")
+        key = (handle, row.get("option1_value", ""))
+        if row.get("option1_name") and key in option_seen:
+            problems.append(f"{tag}: option value repeats inside {handle}")
+        option_seen.add(key)
+    return problems
+
+
+def write_csv(template: TemplateSpec, rows: list[BuiltRow], out: Path) -> None:
+    out.parent.mkdir(parents=True, exist_ok=True)
+    temp = out.with_name(out.name + ".tmp")
+    with temp.open(
+        "w", encoding="utf-8-sig" if template.bom else template.encoding, newline=""
+    ) as handle:
+        writer = csv.writer(
+            handle,
+            delimiter=template.delimiter,
+            quotechar=template.quotechar,
+            lineterminator=template.newline,
+            quoting=csv.QUOTE_ALL if template.quoting == "all" else csv.QUOTE_MINIMAL,
+        )
+        writer.writerow([c.name for c in template.columns])
+        for built in rows:
+            writer.writerow([built.values[c.name] for c in template.columns])
+    os.replace(temp, out)
+
+
+REPORT_COLUMNS = (
+    "variant_id",
+    "product_id",
+    "operation",
+    "reasons",
+    "handle",
+    "name",
+    "price",
+    "price_source",
+    "photo_price_bdt",
+    "photo_price_use",
+    "cost_price",
+    "web_prices_seen",
+    "image_count",
+    "image_page",
+    "url_trust",
+    "source_url",
+    "notes",
+    "original_paths",
+)
+
+
+def write_report(rows: list[BuiltRow], originals: dict[int, str], out: Path) -> None:
+    out.parent.mkdir(parents=True, exist_ok=True)
+    temp = out.with_name(out.name + ".tmp")
+    with temp.open("w", encoding="utf-8-sig", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=REPORT_COLUMNS)
+        writer.writeheader()
+        for built in rows:
+            report = built.report
+            writer.writerow(
+                {
+                    "variant_id": built.variant_id,
+                    "product_id": built.product_id,
+                    "operation": built.values.get("operation", ""),
+                    "reasons": "; ".join(built.reasons),
+                    "handle": built.values.get("handle", ""),
+                    "name": _guard(built.values.get("name", "")),
+                    "price": built.values.get("price", ""),
+                    "price_source": report["price_source"],
+                    "photo_price_bdt": report["photo_price_bdt"],
+                    "photo_price_use": report["photo_price_use"],
+                    "cost_price": built.values.get("cost_price", ""),
+                    "web_prices_seen": json.dumps(report["web_prices_seen"]),
+                    "image_count": report["image_count"],
+                    "image_page": report["image_page"],
+                    "url_trust": report["url_trust"],
+                    "source_url": report["source_url"],
+                    "notes": "; ".join(report["notes"]),
+                    "original_paths": originals.get(built.variant_id, ""),
+                }
+            )
+    os.replace(temp, out)
