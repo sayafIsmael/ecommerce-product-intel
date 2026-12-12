@@ -1,0 +1,12 @@
+# Name fixes found by comparing the export with the original photos (photo review, 2026-12-12).
+# Keyed by products.id. Applied at export time; the database is not edited. Each entry records
+# what the photo shows so the change can be audited.
+corrections:
+  385:
+    brand: Vatiny
+    name: Super Powder blended with moisturiser
+    evidence: shelf photo shows the box printed "VATINY SUPER POWDER BLENDED WITH MOISTURISER"
+  123:
+    brand: Fiorae
+    name: Ultra White Soap with Gluta x3
+    evidence: shelf photo shows the box printed "FIORAE ULTRA WHITE WITH GLUTA X3"

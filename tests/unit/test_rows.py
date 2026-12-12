@@ -295,3 +295,15 @@ def test_exact_page_photos_win_over_other_pack_photos() -> None:
     built = build_rows([item(1, pages=[exact, other])], template, mapping, Policy())[0]
     assert built.values["image_urls"].startswith("https://img.test/0.jpg")
     assert built.report["image_basis"] == "exact_product_page"
+
+
+def test_a_photo_review_correction_is_noted_in_the_report() -> None:
+    template, mapping = load()
+    built = build_rows(
+        [item(1, brand="Vatiny", corrected=True, pages=[page("150", "BDT")])],
+        template,
+        mapping,
+        Policy(),
+    )[0]
+    assert "name_corrected_after_photo_review" in built.report["notes"]
+    assert built.values["name"].startswith("Vatiny")

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.6
+- Photo review: the export was compared with the original shelf photos. Two readings were wrong
+  ("Vatisy" is printed "Vatiny"; the "Ultra White ... Gluta x3" soap is the Fiorae brand). Fixes live
+  in `config/corrections.yaml` (applied at export, with the photo evidence) and are flagged in the
+  report as `name_corrected_after_photo_review`. Fiorae and GlucoBright now have shop prices and photos.
+- Result: 401 rows / 401 of 423 products have photo links; 22 products have none.
+
 ## 0.2.5
 - Owner asked for photos on every product, accepting another pack size. `enrich run --similar-images`
   (default) also reads pages that matched brand and product but not the pack size or variant, plus

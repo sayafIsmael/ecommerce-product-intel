@@ -814,6 +814,16 @@ def enrich_images(
     write_log(workspace(), f"enrich images {counts}")
 
 
+def _load_corrections(path: Path) -> dict[int, dict[str, str]]:
+    if not path.exists():
+        return {}
+    data = _load_yaml(path).get("corrections", {})
+    return {
+        int(key): {k: str(v) for k, v in dict(value).items() if k in ("brand", "name")}
+        for key, value in dict(data).items()  # type: ignore[call-overload]
+    }
+
+
 @enrich_app.command("export")
 def enrich_export(
     dataset: Dataset = "supplier-01",
@@ -831,6 +841,9 @@ def enrich_export(
         bool, typer.Option(help="Also use pages the verifier left in review")
     ] = True,
     fx_file: Annotated[Path, typer.Option("--fx")] = Path("config/fx_rates.yaml"),
+    corrections_file: Annotated[Path, typer.Option("--corrections")] = Path(
+        "config/corrections.yaml"
+    ),
     estimate_foreign: Annotated[
         bool, typer.Option(help="Convert foreign page prices to an estimated BDT price")
     ] = True,
@@ -860,6 +873,7 @@ def enrich_export(
         fx=rates,
         uplift=Decimal(str(fx_data.get("import_uplift", "1.15"))),
         release_doubtful=release_doubtful,
+        corrections=_load_corrections(corrections_file),
     )
     items = gather(engine.conn, dataset_id, policy)
     built = build_rows(items, spec, maps, policy)

@@ -74,6 +74,8 @@ class Policy:
     checked_images_only: bool = True
     release_doubtful: bool = False
     similar_images: bool = True
+    corrections: dict[int, dict[str, str]] = field(default_factory=dict)
+    """products.id -> {brand, name}: fixes found by photo review, applied at export time."""
     """Owner-approved: a same-product page of another pack size may supply photos only."""
     """Owner-approved: keep low-confidence or partly legible products, flagged in the report."""
     """Export a photo link only after `enrich images` saw it answer as an image."""
@@ -102,6 +104,7 @@ class VariantInput:
     photo_prices: list[Decimal]
     pages: list[PageData]
     original_paths: str
+    corrected: bool = False
 
 
 @dataclass
@@ -224,8 +227,13 @@ def gather(conn: sqlite3.Connection, dataset_id: int, policy: Policy) -> list[Va
             VariantInput(
                 variant_id=vid,
                 product_id=int(variant["product_id"]),
-                brand=str(variant["brand"]),
-                name=str(variant["name"]),
+                brand=policy.corrections.get(int(variant["product_id"]), {}).get(
+                    "brand", str(variant["brand"])
+                ),
+                name=policy.corrections.get(int(variant["product_id"]), {}).get(
+                    "name", str(variant["name"])
+                ),
+                corrected=int(variant["product_id"]) in policy.corrections,
                 label=str(variant["label"]),
                 size=str(variant["size"]),
                 pack=str(variant["pack"]),
@@ -358,6 +366,8 @@ def candidate_values(item: VariantInput, policy: Policy) -> tuple[dict[str, str]
         price, price_kind, cost = photo, "supplier_photo", None
         price_source = "supplier photo price (cost or retail not confirmed)"
         notes.append("price_is_the_photo_price")
+    if item.corrected:
+        notes.append("name_corrected_after_photo_review")
     images, image_url = _images(item.pages)
     barcode = item.gtin
     if not barcode:
