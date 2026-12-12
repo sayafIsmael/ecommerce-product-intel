@@ -270,3 +270,28 @@ def test_two_pages_quoting_the_same_price_do_not_break_the_export() -> None:
         and row.values["price"] == "650"
         and "price_sources_differ" not in row.report["notes"]
     )
+
+
+def test_other_pack_page_supplies_photos_only_never_a_price() -> None:
+    template, mapping = load()
+    other = PageData(
+        7, "https://shop.test/other-pack", "similar_image", {"image": ["https://img.test/o.jpg"]}
+    )
+    built = build_rows(
+        [item(1, photo_prices=[Decimal("120")], pages=[other])], template, mapping, Policy()
+    )[0]
+    assert built.values["image_urls"] == "https://img.test/o.jpg"
+    assert built.report["image_basis"] == "other_pack_same_product"
+    assert built.report["price_kind"] == "supplier_photo"
+    assert built.values["price"] == "120"
+
+
+def test_exact_page_photos_win_over_other_pack_photos() -> None:
+    template, mapping = load()
+    exact = page("150", "BDT")
+    other = PageData(
+        7, "https://shop.test/o", "similar_image", {"image": ["https://img.test/o.jpg"]}
+    )
+    built = build_rows([item(1, pages=[exact, other])], template, mapping, Policy())[0]
+    assert built.values["image_urls"].startswith("https://img.test/0.jpg")
+    assert built.report["image_basis"] == "exact_product_page"

@@ -73,6 +73,8 @@ class Policy:
     """When nothing else quotes a price, the supplier photo price fills `price` (and is flagged)."""
     checked_images_only: bool = True
     release_doubtful: bool = False
+    similar_images: bool = True
+    """Owner-approved: a same-product page of another pack size may supply photos only."""
     """Owner-approved: keep low-confidence or partly legible products, flagged in the report."""
     """Export a photo link only after `enrich images` saw it answer as an image."""
 
@@ -156,6 +158,46 @@ def gather(conn: sqlite3.Connection, dataset_id: int, policy: Policy) -> list[Va
                 }
                 data.facts["image"] = [u for u in data.facts["image"] if u in good]
             pages.append(data)
+        if policy.similar_images:
+            have = {p.candidate_id for p in pages}
+            good_images = {
+                str(r[0])
+                for r in conn.execute(
+                    "SELECT url FROM image_checks WHERE http_status IN (200, 206) "
+                    "AND lower(content_type) LIKE 'image/%'"
+                )
+            }
+            for cand in conn.execute(
+                "SELECT id, url, verdict FROM url_candidates WHERE variant_id = ? "
+                "AND status IN ('rejected', 'review') AND (verdict IN ('wrong_size', 'wrong_pack', "
+                "'wrong_variant', 'ambiguous_variant') OR (verdict = 'wrong_product' "
+                "AND source = 'web-search')) ORDER BY "
+                "CASE verdict WHEN 'wrong_size' THEN 0 WHEN 'wrong_pack' THEN 1 "
+                "WHEN 'wrong_product' THEN 3 ELSE 2 END, id",
+                (vid,),
+            ).fetchall():
+                if int(cand["id"]) in have:
+                    continue
+                shots = [
+                    str(r[0])
+                    for r in conn.execute(
+                        "SELECT value FROM page_facts WHERE candidate_id = ? AND field = 'image' "
+                        "ORDER BY position",
+                        (int(cand["id"]),),
+                    )
+                    if str(r[0]) in good_images
+                ]
+                if shots:
+                    pages.append(
+                        PageData(
+                            int(cand["id"]),
+                            str(cand["url"]),
+                            "closest_image"
+                            if cand["verdict"] == "wrong_product"
+                            else "similar_image",
+                            {"image": shots},
+                        )
+                    )
         for manual in conn.execute(
             "SELECT url, amount, currency, note FROM manual_prices "
             "WHERE variant_id = ? ORDER BY id",
@@ -274,8 +316,9 @@ def _estimate(pages: list[PageData], policy: Policy) -> tuple[Decimal | None, Pa
 
 def _images(pages: list[PageData]) -> tuple[list[str], str]:
     for page in pages:
-        if page.facts.get("image"):
-            return page.facts["image"][:MAX_IMAGES], page.url
+        secure = [u for u in page.facts.get("image", []) if u.startswith("https://")]
+        if secure:
+            return secure[:MAX_IMAGES], page.url
     return [], ""
 
 
@@ -340,6 +383,15 @@ def candidate_values(item: VariantInput, policy: Policy) -> tuple[dict[str, str]
         "photo_price_use": policy.photo_price_as if photo is not None else "",
         "image_count": len(images),
         "image_page": image_url,
+        "image_basis": (
+            "none"
+            if not images
+            else "closest_product_page"
+            if any(p.url == image_url and p.status == "closest_image" for p in item.pages)
+            else "other_pack_same_product"
+            if any(p.url == image_url and p.status == "similar_image" for p in item.pages)
+            else "exact_product_page"
+        ),
         "url_trust": item.pages[0].status if item.pages else "none",
         "source_url": item.pages[0].url if item.pages else "",
         "identity_confidence": f"{item.confidence:.2f}",
@@ -577,6 +629,7 @@ REPORT_COLUMNS = (
     "web_prices_seen",
     "image_count",
     "image_page",
+    "image_basis",
     "url_trust",
     "source_url",
     "notes",
@@ -609,6 +662,7 @@ def write_report(rows: list[BuiltRow], originals: dict[int, str], out: Path) -> 
                     "web_prices_seen": json.dumps(report["web_prices_seen"]),
                     "image_count": report["image_count"],
                     "image_page": report["image_page"],
+                    "image_basis": report["image_basis"],
                     "url_trust": report["url_trust"],
                     "source_url": report["source_url"],
                     "notes": "; ".join(report["notes"]),

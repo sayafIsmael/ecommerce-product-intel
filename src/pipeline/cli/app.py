@@ -738,6 +738,9 @@ def enrich_run(
     include_suggested: Annotated[
         bool, typer.Option(help="Also read pages the verifier left in review")
     ] = True,
+    similar_images: Annotated[
+        bool, typer.Option(help="Also read same-product pages of another pack size, for photos")
+    ] = True,
     dry_run: DryRun = False,
 ) -> None:
     """Read price, photos and codes from product pages. Resumable: done pages are skipped."""
@@ -745,7 +748,9 @@ def enrich_run(
     dataset_id = require_dataset(engine, dataset)
     statuses = ("verified", "review") if include_suggested else ("verified",)
     if dry_run:
-        rows = pending_pages(engine.conn, dataset_id, statuses=statuses, limit=limit)
+        rows = pending_pages(
+            engine.conn, dataset_id, statuses=statuses, limit=limit, similar=similar_images
+        )
         console.print(f"Dry run: {len(rows)} page(s) ready. Nothing fetched or written.")
         return
     counts = enrich_pending(
@@ -754,6 +759,7 @@ def enrich_run(
         dataset_id,
         statuses=statuses,
         limit=limit,
+        similar=similar_images,
         on_result=lambda url, text: console.print(f"{text} {url}", markup=False),
     )
     console.print(f"done={counts['done']} blocked={counts['blocked']} failed={counts['failed']}")

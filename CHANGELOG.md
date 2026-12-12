@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.5
+- Owner asked for photos on every product, accepting another pack size. `enrich run --similar-images`
+  (default) also reads pages that matched brand and product but not the pack size or variant, plus
+  hand-picked web-search pages; their photos fill `image_urls` only after the exact-page photos and
+  never supply a price. Report column `image_basis`: exact_product_page / other_pack_same_product /
+  closest_product_page / none. Annotated `x_has_image` shows the same. Only https photo links are kept.
+- Result: 388 of 423 products have photo links (was 209 rows).
+
 ## 0.2.4
 - Every row now carries generated listing fields: proposed `categories` (Beauty & Personal Care tree),
   `description`, `seo_title`, `seo_description` and a stable `sku` (`PI-0000`), built only from facts

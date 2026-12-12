@@ -13,19 +13,34 @@ from pipeline.storage.db import transaction
 # was not on the page (or the fetch was blocked). The second group is only used on request.
 TRUSTED = ("verified",)
 PROVISIONAL = ("review",)
+# Pages for the same brand and product whose pack size or variant differs. Owner-approved: their
+# photos may illustrate a product that has no exact page. They never supply a price.
+SIMILAR_VERDICTS = ("wrong_size", "wrong_pack", "wrong_variant", "ambiguous_variant")
 
 
 def pending(
-    conn: sqlite3.Connection, dataset_id: int, *, statuses: tuple[str, ...], limit: int
+    conn: sqlite3.Connection,
+    dataset_id: int,
+    *,
+    statuses: tuple[str, ...],
+    limit: int,
+    similar: bool = False,
 ) -> list[sqlite3.Row]:
     marks = ",".join("?" for _ in statuses)
+    extra = (
+        "OR (c.status IN ('rejected', 'review') AND c.verdict IN "
+        "('wrong_size', 'wrong_pack', 'wrong_variant', 'ambiguous_variant') "
+        "OR (c.verdict = 'wrong_product' AND c.source = 'web-search'))"
+        if similar
+        else ""
+    )
     return list(
         conn.execute(
             "SELECT c.id, c.variant_id, c.url FROM url_candidates c "
             "JOIN variants v ON v.id = c.variant_id JOIN products p ON p.id = v.product_id "
-            f"WHERE p.dataset_id = ? AND c.status IN ({marks}) "
+            f"WHERE p.dataset_id = ? AND ((c.status IN ({marks}) "
             "AND (c.status = 'verified' OR c.verdict IN ('ambiguous_variant', 'wrong_variant', "
-            "'wrong_pack')) AND NOT EXISTS (SELECT 1 FROM enrichment_fetches f "
+            f"'wrong_pack'))) {extra}) AND NOT EXISTS (SELECT 1 FROM enrichment_fetches f "
             "WHERE f.candidate_id = c.id AND f.extractor_version = ?) ORDER BY c.id LIMIT ?",
             (dataset_id, *statuses, EXTRACTOR_VERSION, limit),
         ).fetchall()
@@ -39,11 +54,12 @@ def enrich_pending(
     *,
     statuses: tuple[str, ...] = TRUSTED,
     limit: int = 20,
+    similar: bool = False,
     on_result: Callable[[str, str], None] | None = None,
 ) -> dict[str, int]:
     """Fetch up to `limit` pages. Each page commits on its own, so a stop loses nothing."""
     counts = {"done": 0, "blocked": 0, "failed": 0}
-    for row in pending(conn, dataset_id, statuses=statuses, limit=limit):
+    for row in pending(conn, dataset_id, statuses=statuses, limit=limit, similar=similar):
         candidate_id, variant_id, url = int(row["id"]), int(row["variant_id"]), str(row["url"])
         now = time.time()
         status, http_status, detail, facts = "done", None, "", []

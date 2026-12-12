@@ -104,7 +104,15 @@ def write_annotated(template: TemplateSpec, rows: list[BuiltRow], out: Path) -> 
                         basis,
                         report["price_source"],
                         report.get("identity_confidence", ""),
-                        "yes" if built.values.get("image_urls") else "no",
+                        (
+                            "no"
+                            if not built.values.get("image_urls")
+                            else "yes_other_pack_same_product"
+                            if built.report.get("image_basis") == "other_pack_same_product"
+                            else "yes_closest_product_page"
+                            if built.report.get("image_basis") == "closest_product_page"
+                            else "yes"
+                        ),
                         NOTE.get(basis, "")
                         + (
                             " Name read from a low-confidence photo reading: confirm it."
@@ -140,7 +148,12 @@ x_ columns
   SUPPLIER_PHOTO_PRICE (only the supplier price on the photo was known)
 - x_price_source: the page or estimate behind the price
 - x_identity_confidence: 0 to 1, how sure the photo reading of the name is (below 0.6 is shaky)
-- x_has_image: yes/no. Rows with "no" have no verified photo link.
+- x_has_image: yes / yes_other_pack_same_product / yes_closest_product_page / no.
+  "yes" = photo from the exact product page.
+  "yes_other_pack_same_product" = photo of the same brand and product in another pack size (the
+  owner accepted this). "yes_closest_product_page" = photo from a web page of the closest matching
+  product of that brand (name or variant not identical; check the photo).
+  "no" = no verified photo link.
 - x_note: one sentence in plain words
 
 Decision rules
