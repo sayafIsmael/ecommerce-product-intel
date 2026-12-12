@@ -336,10 +336,12 @@ def verify_page(
         shown = size_terms(identity.casefold())
         shown |= {s for p in products for s in size_terms(f"{p['size']} {p['weight']}")}
         evidence["identity_sizes"] = sorted(shown)
-        if shown and not wanted_size <= shown:
+        # A label may print the same size in two units ("75 g (2.6 OZ)"); one shared measure
+        # is enough, but a page that shows only different measures is wrong.
+        if shown and not wanted_size & shown:
             return UrlVerdict("rejected", "wrong_size", f"page is for {sorted(shown)}", evidence)
         if not shown:
-            in_body = wanted_size <= size_terms(" ".join(sorted(body_words)))
+            in_body = bool(wanted_size & size_terms(" ".join(sorted(body_words))))
             if not in_body and not _size_in_text(wanted_size, _strip(body)):
                 return UrlVerdict("rejected", "wrong_size", "size is not on the page", evidence)
             doubts.append("size appears only outside the page identity")
@@ -369,4 +371,4 @@ def verify_page(
 
 def _size_in_text(wanted: set[tuple[str, str]], text: str) -> bool:
     found = {(n, u) for n, u in SIZE_RE.findall(normalize(text))}
-    return wanted <= found
+    return bool(wanted & found)

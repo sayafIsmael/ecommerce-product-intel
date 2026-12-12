@@ -77,6 +77,12 @@ def test_units_are_not_silently_converted() -> None:
     )
 
 
+def test_a_label_printing_two_units_matches_on_either() -> None:
+    page = html("Elvive Extraordinary Oil Shampoo 400ml")
+    assert check(page, size="400 ml (13.5 FL OZ)") == ("verified", "exact_match")
+    assert check(page, size="200 ml (6.7 FL OZ)") == ("rejected", "wrong_size")
+
+
 def test_brand_only_in_related_products_is_rejected() -> None:
     body = "<ul><li>Related: Elvive Extraordinary Oil Shampoo 400ml</li></ul>"
     assert check(html("Garnier Ultra Doux Shampoo 400ml", body=body)) == ("rejected", "wrong_brand")

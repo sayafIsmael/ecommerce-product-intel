@@ -22,6 +22,7 @@ COLUMNS = (
     "price_basis",
     "price_status",
     "exact_url",
+    "suggested_url",
     "url_status",
     "source_images",
     "original_paths",
@@ -91,8 +92,21 @@ def _rows(conn: sqlite3.Connection, dataset_id: int) -> list[dict[str, Any]]:
             (variant_id,),
         ).fetchone()
         candidates = conn.execute(
-            "SELECT url, status FROM url_candidates WHERE variant_id = ? ORDER BY id", (variant_id,)
+            "SELECT url, status, verdict FROM url_candidates WHERE variant_id = ? ORDER BY id",
+            (variant_id,),
         ).fetchall()
+        # Unverified but plausible: fetch blocked, or brand/product/size matched but the
+        # free-text variant label (a photo tagline) is not on the page.
+        suggested_url = next(
+            (
+                str(row["url"])
+                for row in candidates
+                if row["verdict"] in ("blocked", "ambiguous_variant", "wrong_variant", "wrong_pack")
+            ),
+            "",
+        )
+        if verified is not None:
+            suggested_url = ""
         if verified is not None:
             exact_url, url_status = str(verified["url"]), "verified"
         elif candidates:
@@ -133,6 +147,7 @@ def _rows(conn: sqlite3.Connection, dataset_id: int) -> list[dict[str, Any]]:
                 "price_basis": "; ".join(sorted({str(price["basis"]) for price in prices})),
                 "price_status": price_status,
                 "exact_url": exact_url,
+                "suggested_url": suggested_url,
                 "url_status": url_status,
                 "source_images": "; ".join(sorted({str(image["sha256"]) for image in images})),
                 "original_paths": "; ".join(sorted(set(originals))),
