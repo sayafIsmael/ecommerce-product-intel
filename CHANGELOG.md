@@ -24,4 +24,4 @@
   accepted unknown encodings and blankable required columns; archive and HEIC files not ignored.
 - Added: `--phase`, `--budget` (exits 2 until Phase 01), `retry --dry-run`, run progress,
   per-job packet assets, template quoting, dependency checks, stricter task registry checks.
-- URL research: export gains `suggested_url` (search-found, not page-verified); size check accepts a label that prints two units ("75 g (2.6 OZ)"); 10 verified and 68 suggested links added for rows with a size. Second pass (including unsized rows with clear identity): third pass over named brands: 75 verified, 305 suggested, 97 blank (brand check now ignores accents/apostrophes, so L'Oreal and TRESemme pages verify) in total.
+- URL research: export gains `suggested_url` (search-found, not page-verified); size check accepts a label that prints two units ("75 g (2.6 OZ)"); 10 verified and 68 suggested links added for rows with a size. Second pass (including unsized rows with clear identity): later passes over named brands: 77 verified, 313 suggested, 87 blank (brand check now ignores accents, apostrophes, plurals, descriptor words and bracketed aliases) in total.

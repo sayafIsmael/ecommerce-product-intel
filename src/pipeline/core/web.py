@@ -177,21 +177,42 @@ def _brand_words(text: str) -> list[str]:
     return re.sub(r"[^0-9a-z\x00\u0980-\u09ff]+", " ", text).split()
 
 
-def brand_in(brand: str, words: set[str]) -> bool:
-    """Every brand word (len >= 2, not a stopword) matches a word of `words`.
+# Words that describe a brand rather than name it: a shop may drop them.
+BRAND_DESCRIPTORS = frozenset(
+    "london paris professionnel professional laboratory laboratories hair care bio renew "
+    "biorenew naturals natural collection beaute".split()
+)
 
-    Shops spell L'Oréal as "Loreal" and a brand read from a photo can carry a lost
-    character, so the comparison ignores accents and apostrophes and lets a lost
-    character stand for any one letter.
+
+def brand_in(brand: str, words: set[str]) -> bool:
+    """The brand's distinctive words all appear among `words`.
+
+    Shops spell L'Oréal as "Loreal", write "Essence" for "Essences", and drop descriptors
+    such as "London". A brand read from a photo can carry a lost character, or a
+    bracketed alias ("XHC (Xpel Hair Care)"). The comparison ignores accents, apostrophes
+    and a plural s, lets a lost character stand for one letter, skips descriptor words,
+    and accepts the main name or the bracketed alias on its own.
     """
-    seen = {w for text in words for w in _brand_words(text)}
-    for word in _brand_words(brand):
-        if len(word) < 2 or word in STOPWORDS:
-            continue
-        pattern = re.compile("".join("." if c == "\x00" else re.escape(c) for c in word))
-        if not any(pattern.fullmatch(s) for s in seen):
+    seen = {w.removesuffix("s") for text in words for w in _brand_words(text)}
+
+    def matches(text: str) -> bool:
+        needed = [
+            w
+            for w in _brand_words(text)
+            if len(w) >= 2 and w not in STOPWORDS and w not in BRAND_DESCRIPTORS
+        ]
+        if not needed:
             return False
-    return True
+        for word in needed:
+            stem = word.removesuffix("s")
+            pattern = re.compile("".join("." if c == "\x00" else re.escape(c) for c in stem))
+            if not any(pattern.fullmatch(s) for s in seen):
+                return False
+        return True
+
+    main = re.sub(r"\(.*?\)", " ", brand)
+    aliases = re.findall(r"\((.*?)\)", brand)
+    return matches(main) or any(matches(alias) for alias in aliases)
 
 
 def tokens(text: str) -> set[str]:

@@ -238,3 +238,13 @@ def test_brand_matches_across_accents_apostrophes_and_a_lost_character():
     assert brand_in("L'Or\ufffdal Paris", page)
     assert brand_in("TRESemm\ufffd", page)
     assert not brand_in("Garnier", page)
+
+
+def test_brand_tolerates_plurals_descriptors_and_a_bracketed_alias():
+    from pipeline.core.web import brand_in
+
+    assert brand_in("Herbal Essences bio:renew", {"Herbal", "Essence", "Curl"})
+    assert brand_in("Dunhill London", {"Dunhill", "Desire", "Blue"})
+    assert brand_in("XHC (Xpel Hair Care)", {"XHC", "Ginger", "Shampoo"})
+    assert not brand_in("Dunhill London", {"London", "Desire"})
+    assert not brand_in("Garnier Paris", {"Paris", "Shampoo"})
