@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.2
+- Owner asked for estimated prices on every leftover item. Where a product has no exact pack-size
+  match, `enrich price --note "ESTIMATE ..."` records the closest shop listing; the export flags it
+  `price_kind=estimated_from_similar_listing` and `price_is_an_estimate`. A real page price always wins.
+- Result: 343 import-ready rows (269 shop price, 49 closest-listing estimate, 17 photo price,
+  8 foreign-price estimate); 134 held back (about 60 unreadable, about 74 with no usable listing).
+
 ## 0.2.1 (Phase 02 addendum)
 - Owner confirmed photo rights and asked for estimated Bangladeshi prices. `price` order: BDT page price
   (verified, then suggested, then manual search price) -> foreign page price x `config/fx_rates.yaml`

@@ -204,6 +204,18 @@ def test_foreign_price_becomes_a_flagged_estimate_only_when_no_bdt_price_exists(
     assert real.values["price"] == "999" and real.report["price_kind"] == "page_bdt"
 
 
+def test_closest_listing_estimate_is_flagged_and_loses_to_a_real_price() -> None:
+    template, mapping = load()
+    policy = Policy()
+    est_page = page("500", "BDT", status="search_estimate", images=0)
+    (est,) = build_rows([item(1, pages=[est_page])], template, mapping, policy)
+    assert est.ready and est.values["price"] == "500"
+    assert est.report["price_kind"] == "estimated_from_similar_listing"
+    assert "price_is_an_estimate" in est.report["notes"]
+    (real,) = build_rows([item(1, pages=[est_page, page("450", "BDT")])], template, mapping, policy)
+    assert real.values["price"] == "450" and real.report["price_kind"] == "page_bdt"
+
+
 def test_unknown_currency_is_never_guessed() -> None:
     template, mapping = load()
     policy = Policy(fx=FX)
