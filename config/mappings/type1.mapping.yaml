@@ -2,7 +2,8 @@
 # Every column is approved. Decisions taken on the owner's behalf are listed in docs/PHASE02.md;
 # change a line here and re-run `pipeline enrich export` to apply it, no research is repeated.
 #  - Blank constants are deliberate: no source exists, so nothing is invented
-#    (description, categories, collections, facet:Material, seo_*, stock_*, sku, country_of_origin).
+#    (collections, facet:Material, stock_*, country_of_origin, vendor). description, categories,
+#    seo_* and sku are generated from brand, name, size and variant only (core/listing.py).
 #  - price = Bangladeshi page price (BDT) only. A supplier photo price goes to cost_price unless
 #    `--photo-price-as retail` is given. Prices in other currencies are never copied into price.
 schema_version: '1'
@@ -51,7 +52,7 @@ columns:
 - index: 6
   column: description
   status: approved
-  constant: ''
+  field: product.description
   missing: blank
 - index: 7
   column: inbox_chat_line
@@ -100,7 +101,7 @@ columns:
 - index: 15
   column: categories
   status: approved
-  constant: ''
+  field: product.categories
   missing: blank
 - index: 16
   column: collections
@@ -115,12 +116,12 @@ columns:
 - index: 18
   column: seo_title
   status: approved
-  constant: ''
+  field: product.seo_title
   missing: blank
 - index: 19
   column: seo_description
   status: approved
-  constant: ''
+  field: product.seo_description
   missing: blank
 - index: 20
   column: image_urls
@@ -183,7 +184,7 @@ columns:
 - index: 30
   column: sku
   status: approved
-  constant: ''
+  field: variant.sku
   missing: blank
 - index: 31
   column: barcode

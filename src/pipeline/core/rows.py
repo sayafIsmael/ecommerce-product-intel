@@ -23,6 +23,13 @@ from pipeline.contracts.templates import (
     TemplateSpec,
     Transform,
 )
+from pipeline.core.listing import (
+    category_for,
+    description_for,
+    seo_description_for,
+    seo_title_for,
+    sku_for,
+)
 
 PhotoPrice = Literal["cost", "retail", "ignore"]
 VARIANT_ONLY = "variant."
@@ -44,6 +51,11 @@ FIELDS = frozenset(
         "variant.cost_price",
         "variant.status",
         "variant.image",
+        "product.categories",
+        "product.description",
+        "product.seo_title",
+        "product.seo_description",
+        "variant.sku",
     }
 )
 
@@ -330,6 +342,7 @@ def candidate_values(item: VariantInput, policy: Policy) -> tuple[dict[str, str]
         "image_page": image_url,
         "url_trust": item.pages[0].status if item.pages else "none",
         "source_url": item.pages[0].url if item.pages else "",
+        "identity_confidence": f"{item.confidence:.2f}",
         "notes": notes,
     }
     return values, report
@@ -426,6 +439,20 @@ def build_rows(
         canonical["product.handle"] = handles[item.product_id]
         canonical["product.name"] = compose_name(
             item.brand, item.name, item.size, with_size=not multi
+        )
+        category = category_for(item.brand, item.name)
+        canonical["product.categories"] = category
+        canonical["variant.sku"] = sku_for(item.variant_id)
+        canonical["product.seo_title"] = seo_title_for(canonical["product.name"])
+        canonical["product.seo_description"] = seo_description_for(
+            canonical["product.name"], category
+        )
+        canonical["product.description"] = description_for(
+            canonical["product.name"],
+            item.brand,
+            category,
+            item.size,
+            [options[item.product_id][m.variant_id][1] for m in ready_group] if multi else None,
         )
         if multi:
             name, value = options[item.product_id][item.variant_id]

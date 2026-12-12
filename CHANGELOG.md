@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.4
+- Every row now carries generated listing fields: proposed `categories` (Beauty & Personal Care tree),
+  `description`, `seo_title`, `seo_description` and a stable `sku` (`PI-0000`), built only from facts
+  already on the row (`core/listing.py`). Fields with no source stay blank on purpose.
+- New `enriched_products_annotated.csv`: same rows grouped into trust sections (A shop price,
+  B price estimated, C estimated price and/or unsure identity) with blank rows between sections and
+  products, plus `x_` columns for LLMs and people (action, confidence, price basis, source, note).
+  Not for import. `README_FOR_PEOPLE_AND_LLMS.md` explains the layout and decision rules.
+- `enriched_products.csv` stays the strict import file: 477 rows, 40 template columns, no blank rows.
+
 ## 0.2.3
 - Owner released the low-confidence and partly legible products with estimated prices
   (`enrich export --release-doubtful`, default on). Reading notes such as "(variant not legible)" are

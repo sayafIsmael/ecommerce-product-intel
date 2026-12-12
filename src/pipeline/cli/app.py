@@ -19,6 +19,7 @@ from rich.table import Table
 
 from pipeline.contracts.ports import Stage
 from pipeline.contracts.templates import MappingSpec, TemplateSpec, check_mapping
+from pipeline.core.annotate import write_annotated, write_guide
 from pipeline.core.discover import candidates as sitemap_candidates
 from pipeline.core.discover import load_folder as load_sitemap_folder
 from pipeline.core.engine import Engine, LockHeld
@@ -879,6 +880,8 @@ def enrich_export(
     write_csv(spec, ready, targets[0])
     write_csv(spec, held, targets[1])
     write_report(built, {i.variant_id: i.original_paths for i in items}, targets[2])
+    tier_counts = write_annotated(spec, built, folder / "enriched_products_annotated.csv")
+    write_guide(folder / "README_FOR_PEOPLE_AND_LLMS.md", tier_counts)
     if sample:
         step = max(1, len(ready) // sample)
         write_csv(spec, ready[::step][:sample], folder / "enriched_sample.csv")

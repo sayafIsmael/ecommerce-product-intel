@@ -39,7 +39,8 @@ A template change needs only `template inspect`, an edited mapping and `enrich e
 | `image_urls`, `variant_image` | photo links from the verified page's structured data, at most 10, only links that answered as an image | review |
 | `barcode` | GTIN from the label scan, else the page's GTIN | blank |
 | `option1_name/value` | only when a product has several ready variants: Size, else Shade, else Variant; values unique | blank |
-| everything else (`description`, `categories`, `collections`, `facet:Material`, `seo_*`, `sku`, stock, `country_of_origin`, ...) | blank: no source exists | blank |
+| `description`, `categories`, `seo_title`, `seo_description`, `sku` | generated from brand, name, size, variant only (`core/listing.py`); categories are proposed names; sku is `PI-<variant id>` | blank |
+| `collections`, `facet:Material`, stock, `country_of_origin`, `vendor`, ... | blank: no source exists | blank |
 
 Rows with several variants repeat `handle` and `name`; photos appear once, on the first row.
 

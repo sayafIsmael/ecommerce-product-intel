@@ -80,7 +80,9 @@ def test_export_row_carries_page_price_images_and_no_invented_fields(dataset: Da
     values = row.values
     assert values["price"] == "980" and values["image_urls"] == "https://img.example/e.jpg"
     assert values["name"] == "Elvive Extraordinary Oil Shampoo 400ml"
-    for blank in ("description", "categories", "sku", "stock_quantity", "country_of_origin"):
+    assert values["sku"].startswith("PI-") and values["categories"].endswith("Shampoo")
+    assert values["description"].startswith("Elvive Extraordinary Oil Shampoo 400ml.")
+    for blank in ("stock_quantity", "country_of_origin", "collections", "vendor"):
         assert values[blank] == ""
 
 
