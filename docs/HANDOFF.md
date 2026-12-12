@@ -16,11 +16,11 @@ Backups: `workspace/state/pipeline.db.bak-pre003`, `.bak-pre-fix12`, `.bak-pre-p
    Only 23 variants have a photo price and its cost-vs-retail meaning is unconfirmed, so the
    price policy must be decided first. Use the `TemplateSpec`/`MappingSpec` contracts.
 3. URL research (2026-12-12, two passes): about 250 variants searched, including unsized rows whose
-   brand, product and variant were clear. 23 `exact_url` (page-verified), 156 `suggested_url` (found by
-   search; fetch blocked or the free-text variant label is not on the page), 298 blank. Blank rows are
+   brand, product and variant were clear. 51 `exact_url` (page-verified), 217 `suggested_url` (found by
+   search; fetch blocked or the free-text variant label is not on the page), 209 blank. Blank rows are
    mostly unreadable names/variants (confidence < 0.6) or products with no web listing found.
-   Next: owner spot-check of `suggested_url`; remaining named products (Vatika, Nivea, Jergens,
-   TRESemme, Bio Active, Cosmo) can be researched the same way: `urls add`, `urls verify`, `export --force`.
+   Next: owner spot-check of `suggested_url`; remaining named products (Colgate, Blends, Parachute, TRESemme masks,
+   Sunsilk, Garnier Papaya/Rice, Vaseline Gluta) can be researched the same way: `urls add`, `urls verify`, `export --force`.
    Blocked pages stay in review; never bypass.
 Do not start Phase 02 code before the price decision.
 
