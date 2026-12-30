@@ -373,3 +373,11 @@ def test_strict_mode_can_list_a_pack_as_single_units() -> None:
     single = reviewed_policy(name="Single Wash", size="88ml")
     (row,) = build_rows([item(1)], template, mapping, single)
     assert "Single Wash" in row.values["name"] and "88ml" in row.values["name"]
+
+
+def test_strict_mode_accepts_an_uploaded_photo_file_but_no_path() -> None:
+    template, mapping = load()
+    policy = reviewed_policy(images=["PI-1001.jpg", "/etc/a.jpg", "http://x/a.jpg"])
+    (row,) = build_rows([item(1)], template, mapping, policy)
+    assert row.values["image_files"] == "PI-1001.jpg" and row.values["image_urls"] == ""
+    assert row.report["image_basis"] == "own_photo_file"

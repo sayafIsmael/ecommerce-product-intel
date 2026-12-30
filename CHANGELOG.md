@@ -3,6 +3,7 @@
 ## 2026-12-30: strict export
 - `enrich export --reviewed`: only checked prices and photos make a row ready; held file says why.
 - The reviewed file can set `name` / `size`, to list a multi-pack as single units.
+- Reviewed images may be uploaded photo file names; they go to `image_files`.
 
 ## 0.2.7
 - `enrich export` compares with a fresh store export (`--store-export`, required unless

@@ -23,10 +23,13 @@ On the earlier computer, `workspace/exports/enriched_products.csv` holds all 477
 Photos: 401 of 423 products have a link (237 variants exact page, 195 other pack of the same product,
 19 closest page, 26 none). Photo review fixed two names (`config/corrections.yaml`).
 
-**Strict batch 1 (2026-12-30, this Mac):** 24 of 399 photos -> 40 variants: 22 ready, 18 held, in
-`workspace/exports`. Verdicts: `workspace/state/reviewed/supplier-01.yaml`. Nothing imported.
-Other sizes of store products and single units from multi-packs are new drafts (never add options
-to a live product by CSV). Waiting for the owner's approval before batch 2 (PHASE02.md, strict mode).
+**Strict batches 1-2 (2026-12-30, this Mac):** 52 of 399 photos -> 68 variants: 38 ready, 30 held,
+in `workspace/exports` (cumulative). Nothing imported. Verdicts and scripts (`make_supplier-01.py`,
+`make_photos.py`): `workspace/state/reviewed/`. Where no shop picture matches the pack, a cropped own
+photo is used: upload `workspace/exports/photos.zip` contents with the CSV (`image_files`). Other
+sizes of store products and single units from multi-packs are new drafts (never add options to a
+live product by CSV). Left: 347 photos; batch 3 needs the owner's approval. Shelf photos from
+`multiple/0000157` on were skipped for their own batch.
 
 ## Next (owner)
 1. Confirm photo price = cost or retail; accept or rename the proposed categories (gate T02-05).

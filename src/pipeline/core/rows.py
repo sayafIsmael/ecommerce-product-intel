@@ -466,6 +466,16 @@ def clean_doubtful(name: str) -> str:
     return DOUBT_NOTE.sub("", name).strip()
 
 
+# A link, or the name of a photo file that is uploaded to the store together with the CSV.
+IMAGE_REF = re.compile(r"(?i)^(https://\S+|[\w.-]+\.(jpe?g|png|webp))$")
+
+
+def _image_basis(images: list[str]) -> str:
+    if not images:
+        return "none"
+    return "exact_product_page" if images[0].startswith("https://") else "own_photo_file"
+
+
 def apply_review(
     item: VariantInput, values: dict[str, str], report: dict[str, Any], entry: dict[str, Any]
 ) -> list[str]:
@@ -477,7 +487,7 @@ def apply_review(
     price, url = str(entry.get("price", "")), str(entry.get("price_url", ""))
     if not url.startswith("https://"):
         price = url = ""
-    images = [u for u in entry.get("images", []) if u.startswith("https://")][:MAX_IMAGES]
+    images = [u for u in entry.get("images", []) if IMAGE_REF.match(u)][:MAX_IMAGES]
     photo = item.photo_prices[0] if len(item.photo_prices) == 1 else None
     values["variant.price"] = price
     if not entry.get("cost", True):
@@ -497,7 +507,7 @@ def apply_review(
         photo_price_use="cost" if values["variant.cost_price"] else "",
         image_count=len(images),
         image_page=str(entry.get("image_page", "")),
-        image_basis="exact_product_page" if images else "none",
+        image_basis=_image_basis(images),
         source_url=url,
         url_trust="reviewed" if url else "none",
         review_confidence=confidence,
@@ -514,6 +524,15 @@ def _renamed(item: VariantInput, entry: dict[str, Any]) -> VariantInput:
     size = str(entry.get("size", "")) or item.size
     pack = "" if entry.get("size") else item.pack
     return replace(item, name=str(entry.get("name", "")) or item.name, size=size, pack=pack)
+
+
+def _split_photo_files(row: dict[str, str]) -> None:
+    """The store reads links from `image_urls` and uploaded file names from `image_files`."""
+    refs = [u for u in row.get("image_urls", "").split(" | ") if u]
+    files = [u for u in refs if not u.startswith("https://")]
+    if files and "image_files" in row:
+        row["image_urls"] = " | ".join(u for u in refs if u not in files)
+        row["image_files"] = " | ".join(files)
 
 
 def build_rows(
@@ -631,6 +650,7 @@ def build_rows(
             if not value and spec.missing is MissingPolicy.REVIEW and spec.field and not computed:
                 report.setdefault("notes", []).append(f"review:{column.name}")
             row[column.name] = value
+        _split_photo_files(row)
         ready = not reasons
         if report.get("hold"):
             # The written reason says why; "no price" beside it would only be noise.
