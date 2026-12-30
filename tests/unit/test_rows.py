@@ -326,3 +326,43 @@ def test_a_correction_needs_the_original_text_not_only_the_id() -> None:
     other = {"product_id": 7, "brand": "Dove", "name": "Soap"}
     assert _correction(policy, mine) == fix[7]  # type: ignore[arg-type]
     assert _correction(policy, other) == {}  # type: ignore[arg-type]
+
+
+def reviewed_policy(**entry: object) -> Policy:
+    base: dict[str, object] = {
+        "price": "700",
+        "price_url": "https://shop.test/p",
+        "images": ["https://img.test/a.jpg"],
+        "confidence": 95,
+    }
+    base.update(entry)
+    return Policy(reviewed={1: base}, fx={"GBP": Decimal("150")})
+
+
+def test_strict_mode_uses_only_the_reviewed_price_and_photo() -> None:
+    template, mapping = load()
+    (row,) = build_rows(
+        [item(1, pages=[page("650", "BDT")], photo_prices=[Decimal("500")])],
+        template,
+        mapping,
+        reviewed_policy(),
+    )
+    assert row.ready and row.values["price"] == "700" and row.values["cost_price"] == "500"
+    assert row.values["image_urls"] == "https://img.test/a.jpg"
+
+
+def test_strict_mode_never_falls_back_to_a_photo_foreign_or_page_price() -> None:
+    template, mapping = load()
+    items = [item(1, pages=[page("9", "GBP")], photo_prices=[Decimal("500")])]
+    (row,) = build_rows(items, template, mapping, reviewed_policy(price=""))
+    assert not row.ready and row.values["price"] == "" and row.values["cost_price"] == "500"
+
+
+def test_strict_mode_holds_unlisted_mismatched_and_held_variants() -> None:
+    template, mapping = load()
+    (unlisted,) = build_rows([item(2)], template, mapping, reviewed_policy())
+    assert unlisted.reasons[0] in ("missing:price", "not_reviewed") and not unlisted.ready
+    (wrong,) = build_rows([item(1)], template, mapping, reviewed_policy(only_if="shampoo"))
+    assert "not_reviewed" in wrong.reasons and wrong.values["price"] == ""
+    (held,) = build_rows([item(1)], template, mapping, reviewed_policy(hold="sample tube"))
+    assert "sample tube" in held.reasons and not held.ready

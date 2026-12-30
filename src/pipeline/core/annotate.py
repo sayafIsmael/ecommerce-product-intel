@@ -60,6 +60,8 @@ def classify(built: BuiltRow) -> tuple[str, str]:
         float(report.get("identity_confidence", "1") or 1) < 0.6
         or "released_low_confidence_reading" in report["notes"]
     )
+    if "review_confidence" in report and int(report["review_confidence"]) < 90:
+        return basis, "MEDIUM"
     if basis == "ESTIMATE_COMPARABLE_PRODUCTS" or (shaky and basis != "SHOP_PRICE"):
         return basis, "LOW"
     if basis == "SHOP_PRICE" and not shaky:
@@ -98,8 +100,12 @@ def write_annotated(template: TemplateSpec, rows: list[BuiltRow], out: Path) -> 
                 writer.writerow(
                     [
                         *(built.values[c] for c in columns),
-                        SECTIONS[tier],
-                        ACTION[tier],
+                        "B_FLAGGED_UNDER_90_CHECK_FIRST"
+                        if tier == "MEDIUM" and "review_confidence" in report
+                        else SECTIONS[tier],
+                        "CHECK_NOTE_BEFORE_PUBLISHING"
+                        if tier == "MEDIUM" and "review_confidence" in report
+                        else ACTION[tier],
                         tier,
                         basis,
                         report["price_source"],
@@ -114,6 +120,7 @@ def write_annotated(template: TemplateSpec, rows: list[BuiltRow], out: Path) -> 
                             else "yes"
                         ),
                         NOTE.get(basis, "")
+                        + (f" {report['review_note']}" if report.get("review_note") else "")
                         + (
                             " Name read from a low-confidence photo reading: confirm it."
                             if "released_low_confidence_reading" in report["notes"]

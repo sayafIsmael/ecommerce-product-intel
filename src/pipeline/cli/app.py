@@ -10,7 +10,7 @@ import sys
 import time
 from decimal import Decimal
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 import typer
 import yaml
@@ -43,6 +43,7 @@ from pipeline.core.rows import (
     check_rows,
     gather,
     write_csv,
+    write_held,
     write_report,
 )
 from pipeline.core.runner import run as run_jobs
@@ -836,6 +837,13 @@ def _sku_offset(conn: sqlite3.Connection) -> int:
     return int(row[0]) if row else 0
 
 
+def _load_reviewed(path: Path | None) -> dict[int, dict[str, Any]] | None:
+    if path is None:
+        return None
+    entries = dict(_load_yaml(path).get("variants", {}))  # type: ignore[call-overload]
+    return {int(k): dict(v) for k, v in entries.items()}
+
+
 @enrich_app.command("export")
 def enrich_export(
     dataset: Dataset = "supplier-01",
@@ -877,6 +885,10 @@ def enrich_export(
         bool, typer.Option(help="Keep low-confidence readings (owner approved), flagged in report")
     ] = True,
     sample: Annotated[int, typer.Option(min=0, help="Also write a sample of N products")] = 0,
+    reviewed_file: Annotated[
+        Path | None,
+        typer.Option("--reviewed", help="Strict mode: only prices and photos checked here count"),
+    ] = None,
     force: Annotated[bool, typer.Option(help="Overwrite earlier files")] = False,
 ) -> None:
     """Write enriched_products.csv (import-ready rows), the held-back rows, and a report."""
@@ -916,6 +928,7 @@ def enrich_export(
         release_doubtful=release_doubtful,
         corrections=_load_corrections(corrections_file),
         sku_offset=_sku_offset(engine.conn),
+        reviewed=_load_reviewed(reviewed_file),
         category_map={
             str(k): str(v)
             for k, v in dict(_load_yaml(categories_file).get("categories", {})).items()  # type: ignore[call-overload]
@@ -929,7 +942,10 @@ def enrich_export(
     ).fetchall():
         earlier = build_rows(gather(engine.conn, int(other_id), policy), spec, maps, policy)
         sources.append((str(name), known_from_rows(earlier, str(name))))
-    conflicts = hold_conflicts(built, sources, frozenset(release or ()))
+    released = frozenset(release or ()) | {
+        b.values["handle"] for b in built if b.report.get("release")
+    }
+    conflicts = hold_conflicts(built, sources, released)
     issues = check_rows(spec, built)
     issues += [
         f"product code {sku} is already used in the store" for sku in taken_skus(built, store)
@@ -954,7 +970,10 @@ def enrich_export(
     ready = [b for b in built if b.ready]
     held = [b for b in built if not b.ready]
     write_csv(spec, ready, targets[0])
-    write_csv(spec, held, targets[1])
+    if policy.reviewed is None:
+        write_csv(spec, held, targets[1])
+    else:
+        write_held(spec, held, targets[1])
     write_report(built, {i.variant_id: i.original_paths for i in items}, targets[2])
     tier_counts = write_annotated(spec, built, folder / "enriched_products_annotated.csv")
     write_guide(folder / "README_FOR_PEOPLE_AND_LLMS.md", tier_counts)

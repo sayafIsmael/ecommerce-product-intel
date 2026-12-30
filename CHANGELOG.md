@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-30: strict export
+- `enrich export --reviewed`: only checked prices and photos make a row ready; held file says why.
+
 ## 0.2.7
 - `enrich export` compares with a fresh store export (`--store-export`, required unless
   `--no-store-check`), with earlier suppliers and inside the batch (`core/conflicts.py`). Matches are

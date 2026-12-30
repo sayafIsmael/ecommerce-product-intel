@@ -44,6 +44,15 @@ A template change needs only `template inspect`, an edited mapping and `enrich e
 
 Rows with several variants repeat `handle` and `name`; photos appear once, on the first row.
 
+## Strict mode (`--reviewed <file>`)
+For an export that must not guess. The file (keep it under `workspace/state/reviewed/`) lists each
+variant id with `only_if` (text of the original reading), `confidence` (0-100) and either `hold`
+(a reason) or `price` + `price_url` (https). Optional: `images`, `image_page`, `category`,
+`description`, `note`, `seen`, `sticker`, `cost_price`, `cost: false`, `release`. A variant that is not
+listed is held. No photo, foreign or estimated price is ever used. Under 90 confidence goes to the
+annotated file's "check first" section. `release` skips the name-match conflict for that product, so
+set it only after comparing with the store export. Also pass `--no-estimate-foreign`.
+
 ## Conflicts with the store and between suppliers
 `enrich export` needs `--store-export`: a product export downloaded from the store just before.
 `--no-store-check` skips it. Matches are held back (`operation=skip`) and explained in the report as

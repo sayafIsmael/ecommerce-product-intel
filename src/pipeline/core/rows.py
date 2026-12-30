@@ -70,6 +70,8 @@ class Policy:
     """Taka per foreign unit. Empty means foreign prices are not converted."""
     uplift: Decimal = Decimal("1.15")
     photo_fallback: bool = True
+    reviewed: dict[int, dict[str, Any]] | None = None
+    """Strict mode. A person or agent checked each variant: only that price and photo count."""
     """When nothing else quotes a price, the supplier photo price fills `price` (and is flagged)."""
     checked_images_only: bool = True
     release_doubtful: bool = False
@@ -464,6 +466,49 @@ def clean_doubtful(name: str) -> str:
     return DOUBT_NOTE.sub("", name).strip()
 
 
+def apply_review(
+    item: VariantInput, values: dict[str, str], report: dict[str, Any], entry: dict[str, Any]
+) -> list[str]:
+    """Replace every guessed value with the reviewed one. Returns the reasons to hold the row."""
+    if entry.get("only_if", "").lower() not in f"{item.brand} {item.name} {item.size}".lower():
+        entry = {}
+    if not entry:
+        return ["not_reviewed"]
+    price, url = str(entry.get("price", "")), str(entry.get("price_url", ""))
+    if not url.startswith("https://"):
+        price = url = ""
+    images = [u for u in entry.get("images", []) if u.startswith("https://")][:MAX_IMAGES]
+    photo = item.photo_prices[0] if len(item.photo_prices) == 1 else None
+    values["variant.price"] = price
+    if not entry.get("cost", True):
+        photo = None  # a shared price sticker: whose cost it is, is not known
+    values["variant.cost_price"] = str(entry.get("cost_price", "")) or (
+        _money(photo) if photo is not None else ""
+    )
+    if entry.get("sticker"):
+        report["photo_price_bdt"] = str(entry["sticker"])
+    values["product.images"] = " | ".join(images)
+    values["variant.image"] = images[0] if images else ""
+    confidence = int(entry.get("confidence", 0))
+    report.update(
+        price_source=url,
+        price_kind="page_bdt" if price else "",
+        web_prices_seen=entry.get("seen", []),
+        photo_price_use="cost" if values["variant.cost_price"] else "",
+        image_count=len(images),
+        image_page=str(entry.get("image_page", "")),
+        image_basis="exact_product_page" if images else "none",
+        source_url=url,
+        url_trust="reviewed" if url else "none",
+        review_confidence=confidence,
+        review_note=str(entry.get("note", "")),
+        release=bool(entry.get("release")),
+        hold=str(entry.get("hold", "")),
+        notes=[f"confidence:{confidence}"] + ([str(entry["note"])] if entry.get("note") else []),
+    )
+    return [str(entry["hold"])] if entry.get("hold") else []
+
+
 def build_rows(
     items: list[VariantInput], template: TemplateSpec, mapping: MappingSpec, policy: Policy
 ) -> list[BuiltRow]:
@@ -474,8 +519,16 @@ def build_rows(
     for item in items:
         values, report = candidate_values(item, policy)
         reasons: list[str] = []
+        entry: dict[str, Any] = {}
+        if policy.reviewed is not None:
+            entry = policy.reviewed.get(item.variant_id, {})
+            reasons += apply_review(item, values, report, entry)
         page_confirmed = any(page.status == "verified" for page in item.pages)
-        if item.confidence < policy.min_confidence and not page_confirmed:
+        if (
+            policy.reviewed is None
+            and item.confidence < policy.min_confidence
+            and not page_confirmed
+        ):
             # A verified page already matched the name, brand and size read from the photo.
             if policy.release_doubtful:
                 report["notes"].append("released_low_confidence_reading")
@@ -485,6 +538,8 @@ def build_rows(
             reasons.append("name_marked_doubtful")
         if not values["variant.price"]:
             reasons.append("no_bangladeshi_price")
+        report["category"] = str(entry.get("category", ""))
+        report["description"] = str(entry.get("description", ""))
         prepared[item.variant_id] = (values, report, reasons)
     groups: dict[int, list[VariantInput]] = {}
     for item in items:
@@ -511,7 +566,7 @@ def build_rows(
             item.brand, item.name, item.size, with_size=not multi
         )
         category = category_for(item.brand, item.name)
-        category = policy.category_map.get(category, category)
+        category = report["category"] or policy.category_map.get(category, category)
         canonical["product.categories"] = category
         canonical["variant.sku"] = sku_for(item.variant_id, policy.sku_offset)
         canonical["product.seo_title"] = seo_title_for(canonical["product.name"])
@@ -525,6 +580,8 @@ def build_rows(
             item.size,
             [options[item.product_id][m.variant_id][1] for m in ready_group] if multi else None,
         )
+        if report["description"]:
+            canonical["product.description"] += "\n" + report["description"]
         if multi:
             name, value = options[item.product_id][item.variant_id]
             canonical["variant.option1_name"], canonical["variant.option1_value"] = name, value
@@ -565,6 +622,9 @@ def build_rows(
                 report.setdefault("notes", []).append(f"review:{column.name}")
             row[column.name] = value
         ready = not reasons
+        if report.get("hold"):
+            # The written reason says why; "no price" beside it would only be noise.
+            reasons = [r for r in reasons if r not in ("missing:price", "no_bangladeshi_price")]
         for column in template.columns:
             spec = by_column.get(column.name)
             if spec is not None and spec.field == "row.operation":
@@ -630,6 +690,18 @@ def write_csv(template: TemplateSpec, rows: list[BuiltRow], out: Path) -> None:
         for built in rows:
             writer.writerow([built.values[c.name] for c in template.columns])
     os.replace(temp, out)
+
+
+def write_held(template: TemplateSpec, rows: list[BuiltRow], out: Path) -> None:
+    """The held rows with their code and why, for a person. Not an import file."""
+    out.parent.mkdir(parents=True, exist_ok=True)
+    columns = [c.name for c in template.columns]
+    with out.open("w", encoding="utf-8-sig", newline="") as handle:
+        writer = csv.writer(handle, lineterminator="\r\n")
+        writer.writerow(["x_code", "x_reasons", *columns])
+        for built in rows:
+            values = [built.values[c] for c in columns]
+            writer.writerow([built.values.get("sku", ""), "; ".join(built.reasons), *values])
 
 
 REPORT_COLUMNS = (
