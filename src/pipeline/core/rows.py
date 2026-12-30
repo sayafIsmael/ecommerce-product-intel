@@ -509,6 +509,13 @@ def apply_review(
     return [str(entry["hold"])] if entry.get("hold") else []
 
 
+def _renamed(item: VariantInput, entry: dict[str, Any]) -> VariantInput:
+    """The reviewer's name and size, for a pack that is sold as single units."""
+    size = str(entry.get("size", "")) or item.size
+    pack = "" if entry.get("size") else item.pack
+    return replace(item, name=str(entry.get("name", "")) or item.name, size=size, pack=pack)
+
+
 def build_rows(
     items: list[VariantInput], template: TemplateSpec, mapping: MappingSpec, policy: Policy
 ) -> list[BuiltRow]:
@@ -516,13 +523,16 @@ def build_rows(
         items = [replace(it, name=clean_doubtful(it.name)) for it in items]
     by_column = {c.column: c for c in mapping.columns}
     prepared: dict[int, tuple[dict[str, str], dict[str, Any], list[str]]] = {}
-    for item in items:
+    items = list(items)
+    for index, item in enumerate(items):
         values, report = candidate_values(item, policy)
         reasons: list[str] = []
         entry: dict[str, Any] = {}
         if policy.reviewed is not None:
             entry = policy.reviewed.get(item.variant_id, {})
             reasons += apply_review(item, values, report, entry)
+            if "not_reviewed" not in reasons:
+                item = items[index] = _renamed(item, entry)
         page_confirmed = any(page.status == "verified" for page in item.pages)
         if (
             policy.reviewed is None

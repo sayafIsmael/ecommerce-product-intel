@@ -48,7 +48,8 @@ Rows with several variants repeat `handle` and `name`; photos appear once, on th
 For an export that must not guess. The file (keep it under `workspace/state/reviewed/`) lists each
 variant id with `only_if` (text of the original reading), `confidence` (0-100) and either `hold`
 (a reason) or `price` + `price_url` (https). Optional: `images`, `image_page`, `category`,
-`description`, `note`, `seen`, `sticker`, `cost_price`, `cost: false`, `release`. A variant that is not
+`description`, `note`, `seen`, `sticker`, `cost_price`, `cost: false`, `release`, and `name` / `size`
+(to list a pack as single units). A variant that is not
 listed is held. No photo, foreign or estimated price is ever used. Under 90 confidence goes to the
 annotated file's "check first" section. `release` skips the name-match conflict for that product, so
 set it only after comparing with the store export. Also pass `--no-estimate-foreign`.

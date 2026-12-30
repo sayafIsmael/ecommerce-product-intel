@@ -366,3 +366,10 @@ def test_strict_mode_holds_unlisted_mismatched_and_held_variants() -> None:
     assert "not_reviewed" in wrong.reasons and wrong.values["price"] == ""
     (held,) = build_rows([item(1)], template, mapping, reviewed_policy(hold="sample tube"))
     assert "sample tube" in held.reasons and not held.ready
+
+
+def test_strict_mode_can_list_a_pack_as_single_units() -> None:
+    template, mapping = load()
+    single = reviewed_policy(name="Single Wash", size="88ml")
+    (row,) = build_rows([item(1)], template, mapping, single)
+    assert "Single Wash" in row.values["name"] and "88ml" in row.values["name"]
