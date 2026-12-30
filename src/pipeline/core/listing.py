@@ -60,8 +60,8 @@ def category_for(brand: str, name: str) -> str:
     return ROOT
 
 
-def sku_for(variant_id: int) -> str:
-    return f"PI-{variant_id:04d}"
+def sku_for(variant_id: int, offset: int = 0) -> str:
+    return f"PI-{variant_id + offset:04d}"
 
 
 def description_for(

@@ -211,7 +211,7 @@ uv run pipeline enrich images --limit 500
 uv run pipeline template inspect  --blank <blank.csv> --dictionary <dictionary.csv> --id type1
 uv run pipeline template register --template config/templates/type1.template.yaml \
                                   --mapping  config/mappings/type1.mapping.yaml
-uv run pipeline enrich export --force --sample 25
+uv run pipeline enrich export --store-export <fresh-store-export.csv> --force --sample 25
 ```
 
 Every long step is **resumable**: stop it at any time and run it again; finished work is skipped.
@@ -294,7 +294,7 @@ erDiagram
     VARIANT ||--o{ MANUAL_PRICE : "flagged estimate"
 ```
 
-SQL migrations `001`–`006` are numbered and never edited once applied.
+SQL migrations `001`–`007` are numbered and never edited once applied.
 
 ### Runtime harness
 

@@ -13,7 +13,7 @@ uv run pipeline template register --template config/templates/type1.template.yam
     --mapping config/mappings/type1.mapping.yaml
 uv run pipeline enrich run [--include-suggested] --limit 200     # read price/photos; resumable
 uv run pipeline enrich images --limit 500                         # keep photo links that answer
-uv run pipeline enrich export --force --sample 25                 # writes the three files
+uv run pipeline enrich export --store-export <store.csv> --force --sample 25   # writes the files
 ```
 `enrich export` validates every row (`check_rows`) and writes nothing if any problem is found.
 A template change needs only `template inspect`, an edited mapping and `enrich export`.
@@ -43,6 +43,23 @@ A template change needs only `template inspect`, an edited mapping and `enrich e
 | `collections`, `facet:Material`, stock, `country_of_origin`, `vendor`, ... | blank: no source exists | blank |
 
 Rows with several variants repeat `handle` and `name`; photos appear once, on the first row.
+
+## Conflicts with the store and between suppliers
+`enrich export` needs `--store-export`: a product export downloaded from the store just before.
+`--no-store-check` skips it. Matches are held back (`operation=skip`) and explained in the report as
+`already_in_<store|supplier|this_batch>:<kind>:<code>`; nothing is dropped.
+
+| Kind | Meaning | What to do |
+|---|---|---|
+| `same_barcode` | The same product | Update the listed product; the store refuses a second one |
+| `same_handle`, `same_name`, `similar_name` | Probably the same | Compare; if it differs, `--release <handle>` |
+
+- Codes: a new database starts at `PI-1001` (`settings.sku_offset`, migration 007), because the store
+  uses `PI-0001` to `PI-0477`. A database that already holds products keeps its codes.
+- Suppliers: earlier datasets in the same database win; later ones are held.
+- Categories: `config/store_categories.yaml` maps proposed paths to the store's own.
+- Corrections apply only when `only_if` is in the original reading, since ids restart.
+- `vendor` stays blank. In the store it means a Marketplace seller, and an unknown name is an error.
 
 ## Held back, never guessed
 `low_confidence_identity` (photo reading below 0.6 and no verified page), `name_marked_doubtful`,

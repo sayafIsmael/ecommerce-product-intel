@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.7
+- `enrich export` compares with a fresh store export (`--store-export`, required unless
+  `--no-store-check`), with earlier suppliers and inside the batch (`core/conflicts.py`). Matches are
+  held back with the reason; `--release <handle>` exports one a person judged to be different.
+- Migration 007: a new database numbers products from PI-1001, after the codes already in the store.
+- `config/store_categories.yaml` maps proposed categories to the store's tree. Corrections need the
+  original text (`only_if`), not only a product id.
+- Formatted three Sara Mart scripts so the quality gate passes again.
+
 ## 0.2.6
 - Photo review: the export was compared with the original shelf photos. Two readings were wrong
   ("Vatisy" is printed "Vatiny"; the "Ultra White ... Gluta x3" soap is the Fiorae brand). Fixes live

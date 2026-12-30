@@ -41,3 +41,12 @@ tasks:
     acceptance:
       - "owner confirms photo-price meaning, categories and whether suggested pages may supply prices and photos"
     docs: [docs/PHASE02.md]
+  - id: T02-06
+    title: hold back products the store, an earlier supplier or the batch already has
+    status: done
+    depends_on: [T02-04]
+    acceptance:
+      - tests/unit/test_conflicts.py
+      - tests/integration/test_store_conflicts.py
+      - "migration 007: a new database starts at PI-1001 and an old one keeps its codes"
+    docs: [docs/PHASE02.md]

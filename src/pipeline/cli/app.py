@@ -20,6 +20,13 @@ from rich.table import Table
 from pipeline.contracts.ports import Stage
 from pipeline.contracts.templates import MappingSpec, TemplateSpec, check_mapping
 from pipeline.core.annotate import write_annotated, write_guide
+from pipeline.core.conflicts import (
+    Known,
+    hold_conflicts,
+    known_from_rows,
+    read_store_export,
+    taken_skus,
+)
 from pipeline.core.discover import candidates as sitemap_candidates
 from pipeline.core.discover import load_folder as load_sitemap_folder
 from pipeline.core.engine import Engine, LockHeld
@@ -819,14 +826,33 @@ def _load_corrections(path: Path) -> dict[int, dict[str, str]]:
         return {}
     data = _load_yaml(path).get("corrections", {})
     return {
-        int(key): {k: str(v) for k, v in dict(value).items() if k in ("brand", "name")}
+        int(key): {k: str(v) for k, v in dict(value).items() if k in ("brand", "name", "only_if")}
         for key, value in dict(data).items()  # type: ignore[call-overload]
     }
+
+
+def _sku_offset(conn: sqlite3.Connection) -> int:
+    row = conn.execute("SELECT value FROM settings WHERE key = 'sku_offset'").fetchone()
+    return int(row[0]) if row else 0
 
 
 @enrich_app.command("export")
 def enrich_export(
     dataset: Dataset = "supplier-01",
+    store_export: Annotated[
+        Path | None,
+        typer.Option(help="Fresh product export of the store; products it already has are held"),
+    ] = None,
+    store_check: Annotated[
+        bool, typer.Option(help="Refuse to export without comparing with the store")
+    ] = True,
+    release: Annotated[
+        list[str] | None,
+        typer.Option(help="Handle of a held product that a person judged to be different"),
+    ] = None,
+    categories_file: Annotated[Path, typer.Option("--categories")] = Path(
+        "config/store_categories.yaml"
+    ),
     template: Annotated[Path, typer.Option("--template")] = Path(
         "config/templates/type1.template.yaml"
     ),
@@ -856,6 +882,21 @@ def enrich_export(
     """Write enriched_products.csv (import-ready rows), the held-back rows, and a report."""
     if photo_price_as not in ("cost", "retail", "ignore"):
         raise typer.BadParameter("photo-price-as must be cost, retail or ignore")
+    store: list[Known] = []
+    if store_export is not None:
+        try:
+            store = read_store_export(store_export)
+        except (OSError, ValueError) as exc:
+            console.print(f"Store export: {exc}", markup=False)
+            raise typer.Exit(1) from exc
+        age = (time.time() - store_export.stat().st_mtime) / 3600
+        console.print(f"Store export: {len(store)} variants, file is {age:.0f} hour(s) old")
+    elif store_check:
+        console.print(
+            "Pass --store-export with a fresh product export of the store, so products it already "
+            "has are not added twice. --no-store-check skips this."
+        )
+        raise typer.Exit(2)
     spec = TemplateSpec.model_validate(_load_yaml(template))
     maps = MappingSpec.model_validate(_load_yaml(mapping))
     problems = check_mapping(spec, maps)
@@ -874,10 +915,25 @@ def enrich_export(
         uplift=Decimal(str(fx_data.get("import_uplift", "1.15"))),
         release_doubtful=release_doubtful,
         corrections=_load_corrections(corrections_file),
+        sku_offset=_sku_offset(engine.conn),
+        category_map={
+            str(k): str(v)
+            for k, v in dict(_load_yaml(categories_file).get("categories", {})).items()  # type: ignore[call-overload]
+        },
     )
     items = gather(engine.conn, dataset_id, policy)
     built = build_rows(items, spec, maps, policy)
+    sources = [("store", store)]
+    for other_id, name in engine.conn.execute(
+        "SELECT id, name FROM datasets WHERE id < ? ORDER BY id", (dataset_id,)
+    ).fetchall():
+        earlier = build_rows(gather(engine.conn, int(other_id), policy), spec, maps, policy)
+        sources.append((str(name), known_from_rows(earlier, str(name))))
+    conflicts = hold_conflicts(built, sources, frozenset(release or ()))
     issues = check_rows(spec, built)
+    issues += [
+        f"product code {sku} is already used in the store" for sku in taken_skus(built, store)
+    ]
     if issues:
         for issue in issues[:30]:
             console.print(issue, markup=False)
@@ -906,6 +962,8 @@ def enrich_export(
         step = max(1, len(ready) // sample)
         write_csv(spec, ready[::step][:sample], folder / "enriched_sample.csv")
     with_images = sum(1 for b in ready if b.values.get("image_urls"))
+    for where, count in conflicts.items():
+        console.print(f"held back, already in {where}: {count} product(s)", markup=False)
     console.print(f"ready={len(ready)} held_back={len(held)} with_images={with_images} -> {folder}")
 
 

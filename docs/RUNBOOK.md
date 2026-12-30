@@ -31,7 +31,7 @@ original images on another drive too.
 
 ## Phase 01 flow
 ```
-uv run pipeline init                         # applies migrations (v3)
+uv run pipeline init                         # applies migrations
 uv run pipeline ingest -d <name>             # manifest -> assets, duplicates, jobs
 uv run pipeline run -d <name>                # local OCR + barcode, resumable
 uv run pipeline packets -d <name> [--asset SHA_PREFIX ...] [--budget N]   # agent packets (max 8)

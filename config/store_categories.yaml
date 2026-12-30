@@ -1,0 +1,12 @@
+# Proposed category (core/listing.py) -> the path the Sara Mart store already uses, so an import
+# does not create a second, near-identical category. Checked against the store on 2026-12-30.
+# A path that is not listed here is exported as proposed.
+categories:
+  "Beauty & Personal Care > Skin Care > Body Lotion & Cream": "Beauty & Personal Care > Body Care > Body Lotion & Cream"
+  "Beauty & Personal Care > Bath & Body > Soap": "Beauty & Personal Care > Body Care > Soap"
+  "Beauty & Personal Care > Bath & Body > Talcum & Powder": "Beauty & Personal Care > Body Care > Talcum & Powder"
+  "Beauty & Personal Care > Bath & Body > Body Wash & Shower Gel": "Beauty & Personal Care > Body Care > Body Wash & Shower Gel"
+  "Beauty & Personal Care > Bath & Body > Deodorant & Body Spray": "Beauty & Personal Care > Body Care > Deodorant & Body Spray"
+  "Beauty & Personal Care > Oral Care": "Personal Care > Oral Care"
+  "Beauty & Personal Care > Shaving & Grooming": "Personal Care > Shaving"
+  "Beauty & Personal Care > Baby Care": "Baby Care"

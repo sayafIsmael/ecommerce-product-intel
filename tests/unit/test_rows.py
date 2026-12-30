@@ -11,6 +11,7 @@ from pipeline.core.rows import (
     PageData,
     Policy,
     VariantInput,
+    _correction,
     build_rows,
     check_rows,
     compose_name,
@@ -307,3 +308,21 @@ def test_a_photo_review_correction_is_noted_in_the_report() -> None:
     )[0]
     assert "name_corrected_after_photo_review" in built.report["notes"]
     assert built.values["name"].startswith("Vatiny")
+
+
+def test_store_category_paths_replace_the_proposed_ones() -> None:
+    template, mapping = load()
+    data = yaml.safe_load((ROOT / "config/store_categories.yaml").read_text("utf-8"))
+    policy = Policy(category_map=data["categories"])
+    (row,) = build_rows([item(1, pages=[page("650", "BDT")])], template, mapping, policy)
+    assert row.values["categories"] == "Beauty & Personal Care > Body Care > Soap"
+    assert "Category: Soap" in row.values["description"]
+
+
+def test_a_correction_needs_the_original_text_not_only_the_id() -> None:
+    fix = {7: {"only_if": "ultra white", "brand": "Fiorae"}}
+    policy = Policy(corrections=fix)
+    mine = {"product_id": 7, "brand": "", "name": "Ultra White Soap"}
+    other = {"product_id": 7, "brand": "Dove", "name": "Soap"}
+    assert _correction(policy, mine) == fix[7]  # type: ignore[arg-type]
+    assert _correction(policy, other) == {}  # type: ignore[arg-type]

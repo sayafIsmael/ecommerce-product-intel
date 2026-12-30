@@ -1,11 +1,15 @@
-# Handoff (2026-12-12)
+# Handoff (2026-12-30)
 
 ## State
 Phase 00 and Phase 01 are built; the Phase 01 quality gate is still open (owner gold labels, T01-08).
 **Phase 02 is built** (T02-01..04 done) and stops at its gate (T02-05, owner decisions).
-Details: [PHASE02.md](PHASE02.md). Nothing has been pushed; there is no Git remote.
+Details: [PHASE02.md](PHASE02.md).
 
-`workspace/exports/enriched_products.csv` holds all 477 variants (423 products) in the owner's exact
+**New Mac copy (2026-12-30):** its workspace is empty; the data below is on the earlier computer. New photos
+go in `incoming/supplier-01/{Single,multiple}`. Supplier unknown, so `supplier-01` is the default.
+Export now needs a fresh store export (`--store-export`) and holds products the store already has.
+
+On the earlier computer, `workspace/exports/enriched_products.csv` holds all 477 variants (423 products) in the owner's exact
 40-column template, plus the annotated file, the LLM guide and the report.
 
 | Price basis | Rows |
@@ -23,7 +27,7 @@ Photos: 401 of 423 products have a link (237 variants exact page, 195 other pack
 1. Confirm photo price = cost or retail; accept or rename the proposed categories (gate T02-05).
 2. Review sections B and C of `enriched_products_annotated.csv` (estimated prices, unsure names).
 3. Products without photos: provide a public place for the owner's own photos, or more shop pages
-   (`urls add` -> `urls verify` -> `enrich run` -> `enrich images` -> `enrich export --force`).
+   (`urls add` -> `urls verify` -> `enrich run` -> `enrich images` -> `enrich export --store-export <store.csv> --force`).
 4. Phase 01 carry-overs: gold-label pilot (T01-08); back up the originals to another drive.
 Do not start Phase 03 before the Phase 02 gate is accepted.
 

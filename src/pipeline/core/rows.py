@@ -74,6 +74,10 @@ class Policy:
     checked_images_only: bool = True
     release_doubtful: bool = False
     similar_images: bool = True
+    sku_offset: int = 0
+    """Added to the variant id in a product code; see migration 007."""
+    category_map: dict[str, str] = field(default_factory=dict)
+    """Proposed category path -> the path the store already uses."""
     corrections: dict[int, dict[str, str]] = field(default_factory=dict)
     """products.id -> {brand, name}: fixes found by photo review, applied at export time."""
     """Owner-approved: a same-product page of another pack size may supply photos only."""
@@ -117,6 +121,13 @@ class BuiltRow:
     report: dict[str, Any]
 
 
+def _correction(policy: Policy, variant: sqlite3.Row) -> dict[str, str]:
+    """The fix for this product. Ids restart in a new database, so the text read must match too."""
+    fix = policy.corrections.get(int(variant["product_id"]), {})
+    read = f"{variant['brand']} {variant['name']}".lower()
+    return fix if fix and fix.get("only_if", "").lower() in read else {}
+
+
 def gather(conn: sqlite3.Connection, dataset_id: int, policy: Policy) -> list[VariantInput]:
     result: list[VariantInput] = []
     variants = conn.execute(
@@ -126,6 +137,7 @@ def gather(conn: sqlite3.Connection, dataset_id: int, policy: Policy) -> list[Va
     ).fetchall()
     for variant in variants:
         vid = int(variant["id"])
+        fix = _correction(policy, variant)
         confidence = conn.execute(
             "SELECT COALESCE(MAX(confidence), 0) FROM observations WHERE variant_id = ?", (vid,)
         ).fetchone()[0]
@@ -227,13 +239,9 @@ def gather(conn: sqlite3.Connection, dataset_id: int, policy: Policy) -> list[Va
             VariantInput(
                 variant_id=vid,
                 product_id=int(variant["product_id"]),
-                brand=policy.corrections.get(int(variant["product_id"]), {}).get(
-                    "brand", str(variant["brand"])
-                ),
-                name=policy.corrections.get(int(variant["product_id"]), {}).get(
-                    "name", str(variant["name"])
-                ),
-                corrected=int(variant["product_id"]) in policy.corrections,
+                brand=fix.get("brand", str(variant["brand"])),
+                name=fix.get("name", str(variant["name"])),
+                corrected=bool(fix),
                 label=str(variant["label"]),
                 size=str(variant["size"]),
                 pack=str(variant["pack"]),
@@ -503,8 +511,9 @@ def build_rows(
             item.brand, item.name, item.size, with_size=not multi
         )
         category = category_for(item.brand, item.name)
+        category = policy.category_map.get(category, category)
         canonical["product.categories"] = category
-        canonical["variant.sku"] = sku_for(item.variant_id)
+        canonical["variant.sku"] = sku_for(item.variant_id, policy.sku_offset)
         canonical["product.seo_title"] = seo_title_for(canonical["product.name"])
         canonical["product.seo_description"] = seo_description_for(
             canonical["product.name"], category
