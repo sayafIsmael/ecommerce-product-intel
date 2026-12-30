@@ -358,6 +358,13 @@ def test_strict_mode_never_falls_back_to_a_photo_foreign_or_page_price() -> None
     assert not row.ready and row.values["price"] == "" and row.values["cost_price"] == "500"
 
 
+def test_strict_mode_accepts_a_price_the_owner_gave() -> None:
+    template, mapping = load()
+    (row,) = build_rows([item(1)], template, mapping, reviewed_policy(price_url="owner"))
+    assert row.ready and row.values["price"] == "700"
+    assert row.report["price_kind"] == "owner" and row.report["source_url"] == ""
+
+
 def test_strict_mode_holds_unlisted_mismatched_and_held_variants() -> None:
     template, mapping = load()
     (unlisted,) = build_rows([item(2)], template, mapping, reviewed_policy())

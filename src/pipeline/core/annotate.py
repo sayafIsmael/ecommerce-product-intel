@@ -21,6 +21,7 @@ EXTRA = (
 
 BASIS = {
     "page_bdt": "SHOP_PRICE",
+    "owner": "OWNER_PRICE",
     "estimated_from_similar_listing": "ESTIMATE_CLOSEST_LISTING",
     "estimated_from_comparable_products": "ESTIMATE_COMPARABLE_PRODUCTS",
     "estimated_from_foreign_price": "ESTIMATE_FOREIGN_PRICE_CONVERTED",
@@ -37,6 +38,7 @@ ACTION = {
     "LOW": "CHECK_NAME_AND_PRICE_BEFORE_PUBLISHING",
 }
 NOTE = {
+    "OWNER_PRICE": "Price given by the store owner.",
     "SHOP_PRICE": "Price copied from a Bangladeshi shop listing for this product.",
     "ESTIMATE_CLOSEST_LISTING": (
         "Price is an estimate from the closest shop listing (pack size or variant not an exact "
@@ -64,7 +66,7 @@ def classify(built: BuiltRow) -> tuple[str, str]:
         return basis, "MEDIUM"
     if basis == "ESTIMATE_COMPARABLE_PRODUCTS" or (shaky and basis != "SHOP_PRICE"):
         return basis, "LOW"
-    if basis == "SHOP_PRICE" and not shaky:
+    if basis in ("SHOP_PRICE", "OWNER_PRICE") and not shaky:
         return basis, "HIGH"
     return basis, "MEDIUM"
 
@@ -149,6 +151,7 @@ x_ columns
 - x_action: IMPORT | IMPORT_AS_DRAFT_THEN_CHECK_PRICE | CHECK_NAME_AND_PRICE_BEFORE_PUBLISHING
 - x_confidence: HIGH | MEDIUM | LOW
 - x_price_basis: SHOP_PRICE (copied from a Bangladeshi shop listing) |
+  OWNER_PRICE (given by the store owner) |
   ESTIMATE_CLOSEST_LISTING (nearest listing, pack size or variant not exact) |
   ESTIMATE_COMPARABLE_PRODUCTS (no listing; placeholder from similar products) |
   ESTIMATE_FOREIGN_PRICE_CONVERTED (foreign price x stored rate x 1.15 VAT) |

@@ -485,7 +485,8 @@ def apply_review(
     if not entry:
         return ["not_reviewed"]
     price, url = str(entry.get("price", "")), str(entry.get("price_url", ""))
-    if not url.startswith("https://"):
+    owner = url == "owner"  # the owner gave this price, so there is no web page to cite
+    if not owner and not url.startswith("https://"):
         price = url = ""
     images = [u for u in entry.get("images", []) if IMAGE_REF.match(u)][:MAX_IMAGES]
     photo = item.photo_prices[0] if len(item.photo_prices) == 1 else None
@@ -502,14 +503,14 @@ def apply_review(
     confidence = int(entry.get("confidence", 0))
     report.update(
         price_source=url,
-        price_kind="page_bdt" if price else "",
+        price_kind=("owner" if owner else "page_bdt") if price else "",
         web_prices_seen=entry.get("seen", []),
         photo_price_use="cost" if values["variant.cost_price"] else "",
         image_count=len(images),
         image_page=str(entry.get("image_page", "")),
         image_basis=_image_basis(images),
-        source_url=url,
-        url_trust="reviewed" if url else "none",
+        source_url="" if owner else url,
+        url_trust="reviewed" if url and not owner else "none",
         review_confidence=confidence,
         review_note=str(entry.get("note", "")),
         release=bool(entry.get("release")),

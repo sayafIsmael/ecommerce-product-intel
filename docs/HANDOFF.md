@@ -34,7 +34,7 @@ store products and single units from multi-packs are new drafts (never add optio
 
 ## Next (owner)
 1. Review rows marked B in `enriched_products_annotated.csv` (under 90%) and price notes; then import.
-2. Held file: give prices and sizes, say which Olay creams. Confirm the new categories (Home Care,
+2. Fill `workspace/exports/to_fill.csv`, then run `workspace/state/reviewed/apply_filled.py`: give prices and sizes, say which Olay creams. Confirm the new categories (Home Care,
    Health Care). Country of origin is filled only where a label in a photo says "Made in".
 3. Check whitening products may be sold (ingredients not verified).
 4. Phase 02 gate T02-05 and Phase 01 gold labels (T01-08) are still open. Back up the originals.
