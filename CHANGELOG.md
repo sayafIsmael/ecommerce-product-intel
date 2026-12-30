@@ -2,6 +2,7 @@
 
 ## 2026-12-30: strict run complete
 - All supplier photos on this Mac reviewed into a draft CSV with a held-back file; nothing imported.
+- Second price search from shops' public sitemaps resolved more held rows.
 
 ## 2026-12-30: strict export
 - `enrich export --reviewed`: only checked prices and photos make a row ready; held file says why.
