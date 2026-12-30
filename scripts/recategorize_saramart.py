@@ -3,6 +3,7 @@
 
 Writes workspace/exports/category_images/category_mapping.csv (one row per product handle).
 """
+
 import csv
 import re
 import sys
@@ -80,7 +81,10 @@ def main() -> int:
                 "brand": r["brand"],
                 "old_category": r["categories"],
                 "new_category": new,
-                "also_in": P["frag"] if re.search(r"perfumed|eau de|perfume\b|cologne|body mist", r["name"].lower()) and new != P["frag"] else "",
+                "also_in": P["frag"]
+                if re.search(r"perfumed|eau de|perfume\b|cologne|body mist", r["name"].lower())
+                and new != P["frag"]
+                else "",
                 "changed": "yes" if new != r["categories"] else "",
                 "image_url": r["image_urls"].split("|")[0].split(",")[0].strip(),
             }
@@ -92,7 +96,9 @@ def main() -> int:
     ch = [o for o in out if o["changed"]]
     print(len(out), "products,", len(ch), "recategorised")
     for o in ch:
-        print(f"{o['name'][:55]:55} {o['old_category'].split(' > ',1)[-1][:28]:28} -> {o['new_category'].split(' > ',1)[-1]}")
+        old = o["old_category"].split(" > ", 1)[-1]
+        new = o["new_category"].split(" > ", 1)[-1]
+        print(f"{o['name'][:55]:55} {old[:28]:28} -> {new}")
     return 0
 
 

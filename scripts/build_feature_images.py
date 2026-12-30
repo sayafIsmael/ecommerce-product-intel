@@ -1,5 +1,6 @@
 # mypy: ignore-errors
 """Hand-picked, more designed category images (Baby Care, Personal Care)."""
+
 import random
 import sys
 
@@ -11,11 +12,29 @@ import build_category_images as B
 D = B.D
 PICKS = {
     "baby-care": dict(
-        tint=(255, 214, 225), ring=(255, 236, 190), dot=[(255, 200, 120), (170, 220, 255), (255, 170, 190), (190, 235, 205)],
-        items=["sebamed-baby-cream-extra-soft", "johnson-s-baby-shampoo", "aveeno-baby-lotion", "boots-baby-oil", "kodomo-baby-powder"]),
+        tint=(255, 214, 225),
+        ring=(255, 236, 190),
+        dot=[(255, 200, 120), (170, 220, 255), (255, 170, 190), (190, 235, 205)],
+        items=[
+            "sebamed-baby-cream-extra-soft",
+            "johnson-s-baby-shampoo",
+            "aveeno-baby-lotion",
+            "boots-baby-oil",
+            "kodomo-baby-powder",
+        ],
+    ),
     "personal-care": dict(
-        tint=(196, 232, 240), ring=(225, 244, 248), dot=[(120, 200, 220), (255, 255, 255), (150, 190, 230), (200, 235, 245)],
-        items=["listerine-cool-mint-mouthwash", "colgate-herbal-healthy-gums-toothpaste", "gillette-series-sensitive-soothing-shave-gel-with-aloe-vera", "gillette-venus-tropical-razor", "by-my-beard-oil"]),
+        tint=(196, 232, 240),
+        ring=(225, 244, 248),
+        dot=[(120, 200, 220), (255, 255, 255), (150, 190, 230), (200, 235, 245)],
+        items=[
+            "listerine-cool-mint-mouthwash",
+            "colgate-herbal-healthy-gums-toothpaste",
+            "gillette-series-sensitive-soothing-shave-gel-with-aloe-vera",
+            "gillette-venus-tropical-razor",
+            "by-my-beard-oil",
+        ],
+    ),
 }
 
 
@@ -41,6 +60,7 @@ def scene(items, cfg, size):
         a = rnd.random() * 6.283
         rr = R * (1.02 + rnd.random() * 0.22)
         import math
+
         x, y = cx + math.cos(a) * rr * 1.18, cy + math.sin(a) * rr * 0.95
         r = rnd.choice([6, 9, 13, 18])
         if 20 < x < W - 20 and 20 < y < H - 20:
@@ -60,7 +80,8 @@ def scene(items, cfg, size):
         hh = H * (0.58 - 0.07 * dd)
         ww = it.size[0] * hh / it.size[1]
         if ww > W * 0.24:
-            hh *= W * 0.24 / ww; ww = W * 0.24
+            hh *= W * 0.24 / ww
+            ww = W * 0.24
         dims.append((dd, it, ww, hh))
     gap = W * 0.015
     total = sum(x[2] for x in dims) + gap * (n - 1)
@@ -68,7 +89,8 @@ def scene(items, cfg, size):
     x0 = (W - (total * k)) / 2
     pos = []
     for dd, it, ww, hh in dims:
-        pos.append((dd, it, x0, ww * k, hh * k)); x0 += (ww + gap) * k
+        pos.append((dd, it, x0, ww * k, hh * k))
+        x0 += (ww + gap) * k
     for dd, it, xx, ww, hh in sorted(pos, key=lambda p: -p[0]):
         ww, hh = int(ww), int(hh)
         yb = H * 0.74 + dd * H * 0.018
@@ -81,6 +103,6 @@ def scene(items, cfg, size):
 
 for name, cfg in PICKS.items():
     items = [load(h) for h in cfg["items"]]
-    B.compose(items, cfg['tint'], (1200, 1200)).save(f"{D}/{name}.jpg", quality=93)
-    B.compose(items, cfg['tint'], (1600, 600)).save(f"{D}/{name}_banner.jpg", quality=93)
+    B.compose(items, cfg["tint"], (1200, 1200)).save(f"{D}/{name}.jpg", quality=93)
+    B.compose(items, cfg["tint"], (1600, 600)).save(f"{D}/{name}_banner.jpg", quality=93)
     print("built", name)
