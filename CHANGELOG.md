@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-31: second import
+- 114 more products imported as drafts with stock 10, priced from shop listings, sister variants or
+  converted foreign prices. 137 rows stay out; see HANDOFF.
+
 ## 2026-12-31: labelled estimates in the reviewed file
 - `price_url: estimate`, or `basis: closest` / `comparable`, exports a price marked as an estimate
   (LOW confidence in the annotated file), never as a shop price.

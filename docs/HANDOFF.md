@@ -31,15 +31,16 @@ was not run. Scripts in `workspace/state/reviewed/`:
 `check.py` (export, fields, checks), `third_pass.py` (estimates; run `audit_urls.py` after it). Do not
 rerun `make_supplier-01.py`.
 
-**Imported 2026-12-31.** The owner approved; the 220 rows (206 products) without section C went into
-the live store as drafts through the dashboard. Checked with a fresh store export: 427 to 633 products,
-no duplicate SKU, no existing row changed. Record: `workspace/exports/imported_2026-12-31.csv`.
-The 148 section C rows and 103 held rows were not imported.
+**Imported 2026-12-31, two batches, all drafts, stock 10.** Batch 1: 220 rows (206 products).
+Batch 2: 114 of the 148 section C rows, repriced by `fourth_pass.py`: 22 exact listings, 46 sister-variant
+prices, 46 converted foreign prices. Store: 747 products, no duplicate SKU, no old row changed.
+Records: `workspace/exports/imported_2026-12-31.csv` and `..._batch2.csv`.
 
 ## Next (owner)
-1. Stock set to 10 on all 220 imported rows (2026-12-31). Publish after checking the 81 marked rows.
-2. Pending: 8 rows needing a pack check (in the held file) and the 148 estimated or unsure rows (`enriched_products.csv`); export again against a fresh
-   store export before importing any, so the imported ones are not repeated.
+1. Before publishing, check prices flagged `check_before_publishing`. Converted ones can be well below
+   the local market (Simple 1L bath soak, Brut 600ml, Posh).
+2. 137 of 471 are not imported: 93 already in the store or repeats, 32 with no sourced price,
+   8 need a pack check, 2 priced below sticker cost (PI-1117, PI-1331), 2 sample or catalogue pictures.
 3. Phase 02 gate T02-05 and Phase 01 gold labels (T01-08) are still open. Back up the originals.
 Do not start Phase 03 before the Phase 02 gate is accepted.
 
