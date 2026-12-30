@@ -27,16 +27,20 @@ Photos: 401 of 423 products have a link (237 variants exact page, 195 other pack
 of questions. In `workspace/exports`: `enriched_products.csv` 368 rows (148 marked section C: estimated
 price and/or unsure identity), `enriched_products_no_estimates.csv` 220 rows without section C, 103 held
 with reasons, `photos.zip`. The store's CSV parser reports no issues on both; the live server validator
-was not run. **Nothing imported; the owner's approval is needed.** Scripts in `workspace/state/reviewed/`:
+was not run. Scripts in `workspace/state/reviewed/`:
 `check.py` (export, fields, checks), `third_pass.py` (estimates; run `audit_urls.py` after it). Do not
 rerun `make_supplier-01.py`.
 
+**Imported 2026-12-31.** The owner approved; the 220 rows (206 products) without section C went into
+the live store as drafts through the dashboard. Checked with a fresh store export: 427 to 633 products,
+no duplicate SKU, no existing row changed. Record: `workspace/exports/imported_2026-12-31.csv`.
+The 148 section C rows and 103 held rows were not imported.
+
 ## Next (owner)
-1. Choose which file to import; upload `photos.zip` with it. Section B rows are under 90%.
-2. Before publishing, check section C prices and assumed sizes (see notes), and that whitening,
-   pain-relief, slimming, insecticide and supplement products may be sold.
-3. Confirm new categories and brands at import. Country and barcode are blank unless a photo showed them.
-4. Phase 02 gate T02-05 and Phase 01 gold labels (T01-08) are still open. Back up the originals.
+1. Set stock and publish. Check the 81 rows marked in the record first.
+2. Decide on the 148 estimated or unsure rows (`enriched_products.csv`); export again against a fresh
+   store export before importing any, so the imported ones are not repeated.
+3. Phase 02 gate T02-05 and Phase 01 gold labels (T01-08) are still open. Back up the originals.
 Do not start Phase 03 before the Phase 02 gate is accepted.
 
 ## Commands
