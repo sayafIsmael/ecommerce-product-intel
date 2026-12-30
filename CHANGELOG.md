@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-31: labelled estimates in the reviewed file
+- `price_url: estimate`, or `basis: closest` / `comparable`, exports a price marked as an estimate
+  (LOW confidence in the annotated file), never as a shop price.
+
 ## 2026-12-30: strict run complete
 - All supplier photos on this Mac reviewed into a draft CSV with a held-back file; nothing imported.
 - The reviewed file accepts `price_url: owner` for a price the owner gave.

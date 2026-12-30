@@ -62,6 +62,8 @@ def classify(built: BuiltRow) -> tuple[str, str]:
         float(report.get("identity_confidence", "1") or 1) < 0.6
         or "released_low_confidence_reading" in report["notes"]
     )
+    if "review_confidence" in report and basis.startswith("ESTIMATE"):
+        return basis, "LOW"
     if "review_confidence" in report and int(report["review_confidence"]) < 90:
         return basis, "MEDIUM"
     if basis == "ESTIMATE_COMPARABLE_PRODUCTS" or (shaky and basis != "SHOP_PRICE"):

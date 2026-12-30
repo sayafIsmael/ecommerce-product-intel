@@ -1,4 +1,4 @@
-# Handoff (2026-12-30)
+# Handoff (2026-12-31)
 
 ## State
 Phase 00 and Phase 01 are built; the Phase 01 quality gate is still open (owner gold labels, T01-08).
@@ -23,20 +23,19 @@ On the earlier computer, `workspace/exports/enriched_products.csv` holds all 477
 Photos: 401 of 423 products have a link (237 variants exact page, 195 other pack of the same product,
 19 closest page, 26 none). Photo review fixed two names (`config/corrections.yaml`).
 
-**Strict run (2026-12-30, this Mac): all 399 photos processed.** 222 rows (208 products) ready, 249 held with reasons,
-in `workspace/exports` (CSV, annotated, held-back, report, `photos.zip`). The store's CSV parser reports
-no errors; the live server validator was not run. **Nothing imported; the owner's approval is needed.**
-3 photos give no product of their own (date stamp, box back, carton stack). Verdicts and scripts:
-`workspace/state/reviewed/` (`apply_batch.py`, `check.py`, which runs `fields.py`; second price search:
-`sitemaps.py`, `match.py`, `second_pass.py`; do not rerun `make_supplier-01.py`).
-Own-photo crops fill in where no shop picture matches: upload `photos.zip` with the CSV. Other sizes of
-store products and single units from multi-packs are new drafts (never add options by CSV).
+**Strict run plus research (2026-12-31).** The owner asked for researched or estimated figures instead
+of questions. In `workspace/exports`: `enriched_products.csv` 368 rows (148 marked section C: estimated
+price and/or unsure identity), `enriched_products_no_estimates.csv` 220 rows without section C, 103 held
+with reasons, `photos.zip`. The store's CSV parser reports no issues on both; the live server validator
+was not run. **Nothing imported; the owner's approval is needed.** Scripts in `workspace/state/reviewed/`:
+`check.py` (export, fields, checks), `third_pass.py` (estimates; run `audit_urls.py` after it). Do not
+rerun `make_supplier-01.py`.
 
 ## Next (owner)
-1. Review rows marked B in `enriched_products_annotated.csv` (under 90%) and price notes; then import.
-2. Fill `workspace/exports/to_fill.csv`, then run `workspace/state/reviewed/apply_filled.py`: give prices and sizes, say which Olay creams. Confirm the new categories (Home Care,
-   Health Care). Country of origin is filled only where a label in a photo says "Made in".
-3. Check whitening products may be sold (ingredients not verified).
+1. Choose which file to import; upload `photos.zip` with it. Section B rows are under 90%.
+2. Before publishing, check section C prices and assumed sizes (see notes), and that whitening,
+   pain-relief, slimming, insecticide and supplement products may be sold.
+3. Confirm new categories and brands at import. Country and barcode are blank unless a photo showed them.
 4. Phase 02 gate T02-05 and Phase 01 gold labels (T01-08) are still open. Back up the originals.
 Do not start Phase 03 before the Phase 02 gate is accepted.
 

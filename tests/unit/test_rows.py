@@ -365,6 +365,15 @@ def test_strict_mode_accepts_a_price_the_owner_gave() -> None:
     assert row.report["price_kind"] == "owner" and row.report["source_url"] == ""
 
 
+def test_strict_mode_labels_a_reviewed_estimate() -> None:
+    template, mapping = load()
+    (near,) = build_rows([item(1)], template, mapping, reviewed_policy(basis="closest"))
+    assert near.ready and near.report["price_kind"] == "estimated_from_similar_listing"
+    (rough,) = build_rows([item(1)], template, mapping, reviewed_policy(price_url="estimate"))
+    assert rough.ready and rough.report["price_kind"] == "estimated_from_comparable_products"
+    assert rough.report["source_url"] == ""
+
+
 def test_strict_mode_holds_unlisted_mismatched_and_held_variants() -> None:
     template, mapping = load()
     (unlisted,) = build_rows([item(2)], template, mapping, reviewed_policy())
