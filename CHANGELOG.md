@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-30: strict run complete
+- All supplier photos on this Mac reviewed into a draft CSV with a held-back file; nothing imported.
+
 ## 2026-12-30: strict export
 - `enrich export --reviewed`: only checked prices and photos make a row ready; held file says why.
 - The reviewed file can set `name` / `size`, to list a multi-pack as single units.
