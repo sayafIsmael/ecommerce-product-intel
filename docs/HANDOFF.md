@@ -37,8 +37,8 @@ no duplicate SKU, no existing row changed. Record: `workspace/exports/imported_2
 The 148 section C rows and 103 held rows were not imported.
 
 ## Next (owner)
-1. Set stock and publish. Check the 81 rows marked in the record first.
-2. Decide on the 148 estimated or unsure rows (`enriched_products.csv`); export again against a fresh
+1. Stock set to 10 on all 220 imported rows (2026-12-31). Publish after checking the 81 marked rows.
+2. Pending: 8 rows needing a pack check (in the held file) and the 148 estimated or unsure rows (`enriched_products.csv`); export again against a fresh
    store export before importing any, so the imported ones are not repeated.
 3. Phase 02 gate T02-05 and Phase 01 gold labels (T01-08) are still open. Back up the originals.
 Do not start Phase 03 before the Phase 02 gate is accepted.
