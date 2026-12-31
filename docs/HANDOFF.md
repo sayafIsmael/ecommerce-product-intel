@@ -41,6 +41,10 @@ products now show a picture. Rules: [CATALOG_RULES.md](CATALOG_RULES.md).
 - Phase 02 gate T02-05 and Phase 01 gold labels (T01-08) need the owner's judgement.
 Do not start Phase 03 before the Phase 02 gate is accepted.
 
+## Saved for later: automation
+A local WhatsApp-to-store app is designed but not approved or built. Start from
+[AUTOMATION_PLAN.md](AUTOMATION_PLAN.md), section 0.
+
 ## Commands
 `uv` PATH: open a new terminal after winget install. Phase 01 flow in RUNBOOK.md, Phase 02 in PHASE02.md.
 Gate: `uv run python scripts/verify.py`. Backups of the database: `workspace/state/*.bak-*`.
