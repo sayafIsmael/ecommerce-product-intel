@@ -31,25 +31,21 @@ was not run. Scripts in `workspace/state/reviewed/`:
 `check.py` (export, fields, checks), `third_pass.py` (estimates; run `audit_urls.py` after it). Do not
 rerun `make_supplier-01.py`.
 
-**Imported 2026-12-31, four batches, all drafts, stock 10:** 220, 114, 38 and 16 rows (388 of 471).
-Then same-product sizes among the drafts were merged as variants (owner rule: one product, sizes as
-variants). Store: 792 products, 387 new SKUs; PI-1139 archived (200ml already on PI-0275).
-Records: `workspace/exports/imported_2026-12-31*.csv`. Batch 4 (`sixth_pass.py`) released rows the
-similarity check had held wrongly (other product or clearly other size). CeraVe cream and lotion
-are products with size options. Country of origin is mostly blank; no collections.
+**Imported 2026-12-31** (drafts, stock 10), then sizes merged into variants. Store: 784 products,
+826 variants, all stock 10 or more; 386 new codes checked. Eight live products got extra sizes,
+added `disabled`. PI-1139 and PI-1246 retired (the store already had those sizes).
+Records: `workspace/exports/imported_2026-12-31*.csv`.
+**Photos of this batch moved** to `workspace/originals-archive/2026-12-31/` (399 files, SHA256.txt).
+`incoming/supplier-01/` is empty, ready for new photos. Database paths still name the old place.
 
 ## Next (owner)
-0. Approve or not: move sizes into live products PI-0375, 0444, 0138, 0453, 0004, 0454, 0163, 0450,
-   P0033. The CSV importer replaces their original variant; add the new sizes as `disabled`.
-1. Before publishing, check flagged prices. Likely high: PI-1303 (2485), PI-1117 (985). Likely low:
-   Simple 1L bath soak, Brut 600ml, Posh. Estimates also: PI-1327, PI-1352. Sizes assumed: PI-1036,
-   1446, 1447, 1461, 1463.
-2. PI-1046 and PI-1239: main picture replaced, but the variant picture is still the old one (the
-   store refused the update: "This product could not be saved"). Change it in the dashboard.
-3. 83 rows not imported: 80 matched to a store product or repeated (some store pages state no size),
-   PI-1431 (brand unreadable), PI-1002 (sample), PI-1421 (catalogue picture).
-4. Wide shelf photos in `multiple/` were not exhaustively read; far-off items may be missing.
-5. Older store product PI-0384 (Color Protect) shows a purple shampoo picture.
+1. Check prices, then switch on the new sizes on PI-0375, 0444, 0138, 0453, 0004, 0454, 0163, 0450.
+2. Check flagged prices: high PI-1303, PI-1117; low Simple 1L bath soak, Brut 600ml, Posh;
+   estimates PI-1327, PI-1352. Sizes assumed: PI-1036, 1446, 1447, 1461, 1463.
+3. Replace variant pictures of PI-1046 and PI-1239 in the dashboard.
+4. Wrong pictures on older products: PI-0138 (Radiant Rose), PI-0384 (purple shampoo).
+5. Not imported: 83 rows (in store, repeats, PI-1002/1421/1431); PI-1270 kept as a draft, it may
+   copy a PI-0118 size. Wide shelf photos were not exhaustively read.
 6. Phase 02 gate T02-05 and Phase 01 gold labels (T01-08) are still open. Back up the originals.
 Do not start Phase 03 before the Phase 02 gate is accepted.
 

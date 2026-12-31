@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-31: sizes added to live products, batch closed
+- Eight live products got their other sizes as disabled variants.
+- The batch photos moved from `incoming/` to `workspace/originals-archive/2026-12-31/`.
+
 ## 2026-12-31: sizes merged into variants
 - Draft listings of the same product in other sizes are now one product with size options.
 - Archived the emptied drafts and the duplicate PI-1139.
