@@ -348,7 +348,7 @@ uv run python scripts/verify.py
 
 Runs, in order: **ruff format** · **ruff lint** · **mypy --strict** · **import-linter** ·
 **pytest** (150+ tests) · task-registry check · JSON-schema freshness · private-file check.
-CI runs the same gate on Windows and Ubuntu ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
+There is no hosted CI (GitHub Actions was removed on 2026-12-31); run the gate locally before a commit.
 
 ---
 

@@ -18,8 +18,11 @@ copies in the owner's iCloud Drive. `incoming/` is empty.
 **Pictures, 2026-12-31.** Real web pictures replaced supplier crops and wrong variants. 779 of 795
 products now show a picture. Rules: [CATALOG_RULES.md](CATALOG_RULES.md).
 
+**Published 2026-12-31** on the owner's instruction: all 795 products, stock 10 on all 838 rows.
+Counts of "drafts" and "published" below date from before this.
+
 ## Open
-- 16 products show no picture, 9 published. List: `workspace/exports/needs_picture_2026-12-31.csv`.
+- 16 products show no picture, all now published. List: `workspace/exports/needs_picture_2026-12-31.csv`.
   Generic names (e.g. PI-0111, 0121, 0424) need the owner's own photo of the pack.
 - About 348 products (38 published) hold a hidden variant picture that differs from the shown one;
   those checked are supplier crops. Pages and cart show the right picture; a catalogue feed might

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-31: everything published, CI removed
+- Published the 368 draft products at the owner's request; 795 of 795 published, stock 10.
+- Removed the GitHub Actions workflow; the quality gate runs locally.
+
 ## 2026-12-31: missing and wrong pictures across the live store
 - Added pictures to 54 products, replaced 7 wrong-variant ones, removed 1.
 - Replaced 15 small pictures with larger copies and tidied 2 defective ones.

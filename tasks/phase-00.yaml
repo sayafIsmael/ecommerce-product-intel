@@ -58,7 +58,7 @@ tasks:
     title: CI, check results, handoff, local checkpoint
     status: done
     depends_on: [T00-02, T00-03, T00-07, T00-08, T00-09]
-    acceptance: [.github/workflows/ci.yml, docs/HANDOFF.md]
+    acceptance: [docs/HANDOFF.md]  # CI workflow removed 2026-12-31 (owner)
     docs: [docs/QUALITY_GATES.md]
   - id: T00-11
     title: Audit Phase 00 and fix confirmed foundation defects
