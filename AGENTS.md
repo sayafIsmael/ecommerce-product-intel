@@ -5,6 +5,8 @@ Supplier product images to verified, template-compatible catalogs. CLI-first, mo
 ## Start here
 1. Read [docs/HANDOFF.md](docs/HANDOFF.md): current state and the next task.
 2. Take that task from `tasks/phase-NN.yaml`. Read only the files in its `docs` list.
+3. Before extracting product data or changing the store, read
+   [docs/CATALOG_RULES.md](docs/CATALOG_RULES.md) and follow all of it.
 
 ## Commands
 - `uv sync` installs; `uv run pipeline --help` lists commands.
@@ -12,6 +14,8 @@ Supplier product images to verified, template-compatible catalogs. CLI-first, mo
 - `uv run python scripts/export_schemas.py` after changing a contract.
 
 ## Rules
+- Product pictures are clean white-background shots from real websites, never supplier or shelf
+  photos or crops of them. Every product has a BDT price ([CATALOG_RULES](docs/CATALOG_RULES.md)).
 - Build only the current phase. Unbuilt commands exit 2 and name their phase.
 - State lives in files and SQLite, never in chat history. Development progress is in `tasks/`
   and Git; dataset progress is in `workspace/state/pipeline.db`.

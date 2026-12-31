@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-31: picture fix, fifth import, catalogue rules
+- Added `docs/CATALOG_RULES.md` and `scripts/check_images.py` with tests.
+- Replaced supplier-photo crops on 305 products; removed them from 56 with no correct web picture.
+- Imported 13 new codes (PI-1472 to PI-1484), switched on PI-1327, renamed PI-0088 (TRESemmé).
+
 ## 2026-12-31: cleanup of the imported batch
 - Switched on eight new sizes; corrected five prices and one size (PI-1446, 100ml) from local listings.
 - Fixed pictures on PI-0138, 1046, 1239; retired duplicate PI-1270; backed up the photos.
