@@ -32,12 +32,15 @@ was not run. Scripts in `workspace/state/reviewed/`:
 rerun `make_supplier-01.py`.
 
 **Imported 2026-12-31, four batches, all drafts, stock 10:** 220, 114, 38 and 16 rows (388 of 471).
-Store: 798 products; audit found all 388 SKUs once, prices matching, all pictures loading.
+Then same-product sizes among the drafts were merged as variants (owner rule: one product, sizes as
+variants). Store: 792 products, 387 new SKUs; PI-1139 archived (200ml already on PI-0275).
 Records: `workspace/exports/imported_2026-12-31*.csv`. Batch 4 (`sixth_pass.py`) released rows the
 similarity check had held wrongly (other product or clearly other size). CeraVe cream and lotion
 are products with size options. Country of origin is mostly blank; no collections.
 
 ## Next (owner)
+0. Approve or not: move sizes into live products PI-0375, 0444, 0138, 0453, 0004, 0454, 0163, 0450,
+   P0033. The CSV importer replaces their original variant; add the new sizes as `disabled`.
 1. Before publishing, check flagged prices. Likely high: PI-1303 (2485), PI-1117 (985). Likely low:
    Simple 1L bath soak, Brut 600ml, Posh. Estimates also: PI-1327, PI-1352. Sizes assumed: PI-1036,
    1446, 1447, 1461, 1463.
