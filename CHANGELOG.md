@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-31: missing and wrong pictures across the live store
+- Added pictures to 54 products, replaced 7 wrong-variant ones, removed 1.
+- Replaced 15 small pictures with larger copies and tidied 2 defective ones.
+- Fixed brands, names and descriptions on a few older products.
+- Rules now require a correct picture on every listed product and a whole-catalogue check.
+
 ## 2026-12-31: picture fix, fifth import, catalogue rules
 - Added `docs/CATALOG_RULES.md` and `scripts/check_images.py` with tests.
 - Replaced supplier-photo crops on 305 products; removed them from 56 with no correct web picture.

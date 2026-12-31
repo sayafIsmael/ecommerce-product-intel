@@ -10,7 +10,12 @@ follows them. A batch is finished only when the checklist at the end passes.
 - **Never upload a supplier or shelf photo, or a crop of one.** Those are evidence only.
 - The picture must match brand, product, variant, scent and size. Open every one and compare it
   with the supplier photo before upload; a title match is not enough.
-- No correct clean picture: the product gets no picture and is listed as needing one.
+- Every listed product, old or new, gets a correct picture. Do it without being asked. Search
+  several engines and shop sites, try the maker's and local-language names, and check the price
+  source's own picture, before giving up.
+- A real web picture with a coloured background, banner or shop logo may be cropped or cut out
+  onto white. Never do that to a supplier photo, and never accept a watermark across the pack.
+- No correct clean picture after that: the product gets no picture and is listed as needing one.
 - Check before and after upload:
   `uv run python scripts/check_images.py <store export or import CSV>` (flags non-white borders),
   then look at the pictures on a contact sheet.
@@ -33,6 +38,12 @@ follows them. A batch is finished only when the checklist at the end passes.
 - Samples, unreadable brands and catalogue pictures are not products.
 - Never invent facts, URLs or prices.
 
+## Completeness
+- Fix missing or wrong pictures, brands, names, descriptions and prices across the whole live
+  catalogue, not only the latest batch. Look at every main picture against its name.
+- Keep going until the done checklist passes. Never invent a fact to fill a gap (country of
+  origin, brand, size): leave it blank and report it.
+
 ## Store defaults
 - New products: `draft`, stock 10, vendor blank, codes `PI-1001` upward, never reused.
 - Sizes added to a published product start `disabled` until their price is verified.
@@ -45,6 +56,8 @@ follows them. A batch is finished only when the checklist at the end passes.
 - Adding options to a single product replaces its default variant record. Clear SKUs first.
 - Single-variant products: send `image_files` only; `variant_image` makes the save fail.
 - CSV cannot clear `variant_image`. The product page removes gallery pictures.
+- A removed or replaced gallery picture can survive as the hidden variant picture. Re-saving the
+  product does not reset it. Never create it: do not send `variant_image` for a single product.
 - Replacing pictures drops gallery pictures not sent again; re-upload the ones to keep.
 - A one-variant product whose hidden variant picture cannot be saved: recreate it as a draft.
 
@@ -56,5 +69,5 @@ follows them. A batch is finished only when the checklist at the end passes.
 ## Done checklist
 1. Fresh store export: every intended SKU exactly once, none retired still present.
 2. Every product has name, description, brand, category, SEO title, price and stock of 10 or more.
-3. Every picture passes the picture rules.
+3. Every picture passes the picture rules, including hidden variant pictures.
 4. Estimates, assumed sizes and missing pictures are listed in `docs/HANDOFF.md` and to the owner.
