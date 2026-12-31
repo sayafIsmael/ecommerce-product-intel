@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-31: cleanup of the imported batch
+- Switched on eight new sizes; corrected five prices and one size (PI-1446, 100ml) from local listings.
+- Fixed pictures on PI-0138, 1046, 1239; retired duplicate PI-1270; backed up the photos.
+
 ## 2026-12-31: sizes added to live products, batch closed
 - Eight live products got their other sizes as disabled variants.
 - The batch photos moved from `incoming/` to `workspace/originals-archive/2026-12-31/`.

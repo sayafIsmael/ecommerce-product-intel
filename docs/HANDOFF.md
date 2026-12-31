@@ -31,22 +31,21 @@ was not run. Scripts in `workspace/state/reviewed/`:
 `check.py` (export, fields, checks), `third_pass.py` (estimates; run `audit_urls.py` after it). Do not
 rerun `make_supplier-01.py`.
 
-**Imported 2026-12-31** (drafts, stock 10), then sizes merged into variants. Store: 784 products,
-826 variants, all stock 10 or more; 386 new codes checked. Eight live products got extra sizes,
-added `disabled`. PI-1139 and PI-1246 retired (the store already had those sizes).
-Records: `workspace/exports/imported_2026-12-31*.csv`.
-**Photos of this batch moved** to `workspace/originals-archive/2026-12-31/` (399 files, SHA256.txt).
-`incoming/supplier-01/` is empty, ready for new photos. Database paths still name the old place.
+**Imported 2026-12-31** (drafts, stock 10), sizes merged into variants, then a cleanup pass.
+Store: 783 products, all stock 10 or more. New sizes on live products are `active`, except
+PI-1327 (no Bangladeshi price). PI-1139, 1246, 1270 retired (store already had those sizes).
+PI-1046 and 1239 were recreated to fix their pictures.
+Records: `workspace/exports/imported_2026-12-31*.csv`, `finish_*.csv`, `re_*.csv`.
+Photos: `workspace/originals-archive/2026-12-31/`, zip copy in the owner's iCloud Drive
+(`SaraMart-photo-backup-2026-12-31.zip`). `incoming/supplier-01/` is empty.
 
-## Next (owner)
-1. Check prices, then switch on the new sizes on PI-0375, 0444, 0138, 0453, 0004, 0454, 0163, 0450.
-2. Check flagged prices: high PI-1303, PI-1117; low Simple 1L bath soak, Brut 600ml, Posh;
-   estimates PI-1327, PI-1352. Sizes assumed: PI-1036, 1446, 1447, 1461, 1463.
-3. Replace variant pictures of PI-1046 and PI-1239 in the dashboard.
-4. Wrong pictures on older products: PI-0138 (Radiant Rose), PI-0384 (purple shampoo).
-5. Not imported: 83 rows (in store, repeats, PI-1002/1421/1431); PI-1270 kept as a draft, it may
-   copy a PI-0118 size. Wide shelf photos were not exhaustively read.
-6. Phase 02 gate T02-05 and Phase 01 gold labels (T01-08) are still open. Back up the originals.
+## Open (needs information not available here)
+- Need a close-up photo: Cetaphil Moisturising Cream tub and Cream Ultimate tub (weight unreadable),
+  Cathy Doll perfume lotion pouches (scent and size unreadable). Not listed.
+- No Bangladeshi price found (estimates stand): PI-1303, PI-1327, PI-1352, Brut 600ml, Posh.
+  PI-1083 price copied from its sister soaks. Sizes assumed: PI-1036, 1461, 1463.
+- PI-0384 (older product): purple shampoo picture; confirm which shampoo is stocked.
+- Phase 02 gate T02-05 and Phase 01 gold labels (T01-08) need the owner's judgement.
 Do not start Phase 03 before the Phase 02 gate is accepted.
 
 ## Commands
