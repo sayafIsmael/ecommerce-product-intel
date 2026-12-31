@@ -31,16 +31,16 @@ was not run. Scripts in `workspace/state/reviewed/`:
 `check.py` (export, fields, checks), `third_pass.py` (estimates; run `audit_urls.py` after it). Do not
 rerun `make_supplier-01.py`.
 
-**Imported 2026-12-31, two batches, all drafts, stock 10.** Batch 1: 220 rows (206 products).
-Batch 2: 114 of the 148 section C rows, repriced by `fourth_pass.py`: 22 exact listings, 46 sister-variant
-prices, 46 converted foreign prices. Store: 747 products, no duplicate SKU, no old row changed.
-Records: `workspace/exports/imported_2026-12-31.csv` and `..._batch2.csv`.
+**Imported 2026-12-31, three batches, all drafts, stock 10:** 220, 114 and 38 rows (372 of 471).
+Store: 785 products, no duplicate SKU. Records: `workspace/exports/imported_2026-12-31*.csv`
+(`check_before_publishing` flags estimates). Batch 3 prices: `fifth_pass.py`.
+Also fixed by hand: names, descriptions and photos of PI-1227 (100g) and PI-1275 (50g).
 
 ## Next (owner)
-1. Before publishing, check prices flagged `check_before_publishing`. Converted ones can be well below
-   the local market (Simple 1L bath soak, Brut 600ml, Posh).
-2. 137 of 471 are not imported: 93 already in the store or repeats, 32 with no sourced price,
-   8 need a pack check, 2 priced below sticker cost (PI-1117, PI-1331), 2 sample or catalogue pictures.
+1. Before publishing, check flagged prices. Likely high: PI-1303 (2485), PI-1117 (985). Likely low:
+   Simple 1L bath soak, Brut 600ml, Posh. Sizes assumed: PI-1036, 1446, 1447, 1461, 1463.
+2. 99 rows not imported: 96 already in the store or repeats, PI-1431 (brand unreadable),
+   PI-1002 (sample), PI-1421 (catalogue picture).
 3. Phase 02 gate T02-05 and Phase 01 gold labels (T01-08) are still open. Back up the originals.
 Do not start Phase 03 before the Phase 02 gate is accepted.
 

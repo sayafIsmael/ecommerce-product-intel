@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-31: third import
+- 38 leftover products priced and imported as drafts with stock 10. 99 rows stay out; see HANDOFF.
+
 ## 2026-12-31: second import
 - 114 more products imported as drafts with stock 10, priced from shop listings, sister variants or
   converted foreign prices. 137 rows stay out; see HANDOFF.
