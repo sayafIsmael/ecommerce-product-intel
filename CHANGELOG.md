@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-31: import audit and fourth import
+- 16 wrongly held rows imported as drafts with stock 10 (388 of 471 rows in the store).
+- Fixed two bad main pictures (PI-1046, PI-1239) and a missing brand in one name (PI-1154).
+
 ## 2026-12-31: third import
 - 38 leftover products priced and imported as drafts with stock 10. 99 rows stay out; see HANDOFF.
 
